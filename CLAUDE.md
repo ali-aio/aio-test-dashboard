@@ -168,6 +168,11 @@ Firmware client at no venue); anything else answers 404. Every control call is i
   screen (`/` focuses it); a match opens `#/nx/device/<serial>` (`src/views/DeviceView.jsx`): status
   now, totals, battery curve per test, tests it has run (click → that test filtered to the device)
   and every run, all tests, newest first. Filters do not apply on that page.
+  Its **Cycles** tile says only "battery cycles (MDM)", no "N test runs recorded since …" (the user, 1 Dec 2026: "hide this from all").
+  **The search also finds lab devices the MDM no longer lists** but whose cycles we keep (the user, 1 Dec 2026: 00875, silent since
+  12 Oct 2026, answered "No device matches"): `state.GONE` in `fleet.js` (lab serials in `data/cycles.json` / `topup.json` with no live
+  row), in the search ("not in the MDM's list · past cycles only"), the device page and the history (`adaptAll`), never in `DEV`, so
+  Today, the bell and the live tiles don't count them. 00875's 9 run-downs (8 May – 20 Sep 2026) are back under Old cycles.
 - **Export CSV** — header button on every screen → `src/components/ExportDialog.jsx` (rendered on
   `<body>` via a portal; inside the sticky header a fixed overlay is trapped). Readings (the MDM
   history rows per device, at a chosen interval, `empty` rows dropped) or cycles (one row each);

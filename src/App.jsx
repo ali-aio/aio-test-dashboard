@@ -88,7 +88,7 @@ export default function App() {
   const reloadEvents = () => listEvents().then(setEvents).catch(() => {})
   useEffect(() => { reloadEvents() }, [])
   useEffect(() => startFwSync(), [])
-  const cycles = useMemo(() => (DEV.length ? adaptAll(DEV, rowsFor, fleet.readings, fleet.curves, fleet.hours, fleet.hostApp) : []),
+  const cycles = useMemo(() => (DEV.length ? adaptAll([...DEV, ...(fleet.GONE || [])], rowsFor, fleet.readings, fleet.curves, fleet.hours, fleet.hostApp) : []),
     [DEV, fleet.allCycles, win.at2, fleet.readings, fleet.curves, fleet.hours, fleet.hostApp, planSync.v, fwTests])
   const allSerials = useMemo(() => distinct(cycles, 'serial'), [cycles])
   // The Test Date range applies first (a run is in if any part of it falls inside); the
@@ -193,7 +193,7 @@ export default function App() {
           </nav>
         )}
         <div className="header-spacer" />
-        {ready && <DeviceSearch devices={DEV} onOpen={sn => { location.hash = `#/nx/device/${encodeURIComponent(sn)}`; window.scrollTo(0, 0) }} />}
+        {ready && <DeviceSearch devices={[...DEV, ...(fleet.GONE || [])]} onOpen={sn => { location.hash = `#/nx/device/${encodeURIComponent(sn)}`; window.scrollTo(0, 0) }} />}
         {ready && <button type="button" className="btn btn-sm header-export" onClick={() => setExporting(true)} title="Download readings or cycles as CSV">
           <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           Export CSV</button>}

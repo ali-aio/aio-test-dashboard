@@ -10,6 +10,7 @@ import { fetchDevices, fetchHostApp, fetchHistoryRange, mapLimit, detectBackend,
 import { detectCycles, aggregate, reclassify, loadOpts, dedupeOverlapping } from './cycles.js';
 import { batteryHealth, chargeSegments, thermalStats } from './profile.js';
 import { loadRuns, normalize } from './runs.js';
+import { keepDevice } from './device.js';
 
 const H = 3600e3, DAY = 24 * H;
 
@@ -17,7 +18,7 @@ export const GROUP = scopeGroup() || 'Test Cycles';
 const TOPKEY = `histTopup:v3:${GROUP}`;
 
 const state = {
-  DEV: [], DMAP: new Map(), allCycles: [], runs: [], cycleRun: new Map(),
+  DEV: [], GONE: [], DMAP: new Map(), allCycles: [], runs: [], cycleRun: new Map(),
   meta: null, server: null, ready: false, error: null, opts: loadOpts(), backend: false, seed: null, sweep: null, readings: null, curves: null, drops: null, hours: null, sheetRuns: null,
   hostAppNow: null, hostAppAt: 0, // serial -> the host-app list row (state now), refreshed every minute
   parts: {}, // each data file's load: { state: 'loading' | 'ok' | 'missing' | 'error', tries, err } (see loadPart)
@@ -44,7 +45,13 @@ function setDevices(rows) {
 // except where a run started from this dashboard already covers that time.
 function derive() {
   const O = state.opts;
-  for (const d of state.DEV) {
+  // Lab devices the MDM no longer lists but whose cycles we keep (the user, 1 Dec 2026: 00875, silent since 12 Oct 2026,
+  // gone from the MDM's device list, was missing from the search): a device with no live row (snap null), kept out of
+  // DEV so Today, the bell and the live tiles never count it, but in DMAP, the search and the history.
+  const live = new Set(state.DEV.map(d => d.serial));
+  state.GONE = [...new Set([...Object.keys(HIST), ...Object.keys(TOP)])].filter(sn => !live.has(sn) && keepDevice({ serial: sn }))
+    .sort().map(sn => { const d = state.DMAP.get(sn) || stub(sn); state.DMAP.set(sn, d); return d; });
+  for (const d of [...state.DEV, ...state.GONE]) {
     const h = HIST[d.serial] || {}, t = TOP[d.serial] || {};
     ({ cycles: d.cycles, interrupted: d.interrupted } = reclassify([...(h.cycles || []), ...(t.cycles || [])], [...(h.interrupted || []), ...(t.interrupted || [])], O));
     d.cycles = dedupeOverlapping(d.cycles); // the import and the sweep can both hold the same run
@@ -52,7 +59,7 @@ function derive() {
     d.charges = t.charges || []; d.health = batteryHealth(d.cycles);
     d.agg = aggregate([d.cycles]); d.lastCycle = d.cycles[d.cycles.length - 1] || null;
   }
-  state.allCycles = state.DEV.flatMap(d => d.cycles);
+  state.allCycles = [...state.DEV, ...state.GONE].flatMap(d => d.cycles);
   state.cycleRun = new Map();
   const ev = state.DEV.flatMap(d => d.cycles.map(c => ({ d, c }))).sort((a, b) => a.c.start - b.c.start), clusters = [];
   let cur = null;

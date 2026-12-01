@@ -52,7 +52,7 @@ export default function DeviceView({ serial, d, cycles, onOpenTest }) {
             <h1 className="mono" style={{ margin: '4px 0 6px', fontSize: 26 }}>{serial}</h1>
             <div className="secondary" style={{ fontSize: 12.5 }}>
               <span className={`pill ${on ? 'pill-ok' : ''}`} style={{ marginRight: 8 }}>{st.label}</span>
-              {s?.last_seen_at ? `last seen ${ago(Date.parse(s.last_seen_at))}` : 'never seen'}
+              {s?.last_seen_at ? `last seen ${ago(Date.parse(s.last_seen_at))}` : 'not in the MDM\'s device list now · its past cycles are below'}
               {s?.groups?.length ? ` · ${s.groups.join(', ')}` : ''}
             </div>
           </div>
@@ -69,7 +69,7 @@ export default function DeviceView({ serial, d, cycles, onOpenTest }) {
         <div className="stat-row">
           {/* the MDM's own count (discharge_total_pct ÷ 100), the figure the MDM shows for this device */}
           <Stat label="Cycles" value={fmtLifetime(lifetimeCycles(s))}
-            foot={`battery cycles (MDM) · ${runsText(mine.length).replace('cycle', 'test run')} recorded since ${fmtDate(mine[mine.length - 1].date)}`} />
+            foot="battery cycles (MDM)" />{/* no "N test runs recorded since …" (the user, 1 Dec 2026: "hide this from all") */}
           <Stat label="Test days" value={fmtInt(days)} foot={`${fmtDate(mine[mine.length - 1].date)} → ${fmtDate(mine[0].date)}`} />
           <Stat label="Avg cycle time" value={fmtNum(k.avgDuration, 1)} unit="h" foot="per cycle" />
           <Stat label="Avg drain" value={fmtRate(k.avgDropPerHr)} foot="battery per hour" />

@@ -58,7 +58,7 @@ export default function DeviceSearch({ devices, onOpen }) {
                 className={`dev-search-row${i === active ? ' is-active' : ''}`}
                 onMouseEnter={() => setActive(i)} onClick={() => pick(d)}>
                 <span className="mono">{d.serial}</span>
-                <span className="secondary">{st.label}{st.pct != null ? ` · ${st.pct}%` : ''} · {fmtLifetime(lifetimeCycles(d.snap))} cycles</span>
+                <span className="secondary">{!d.snap ? 'not in the MDM\'s list · past cycles only' : <>{st.label}{st.pct != null ? ` · ${st.pct}%` : ''} · {fmtLifetime(lifetimeCycles(d.snap))} cycles</>}</span>
               </button>
             )
           }) : <div className="secondary" style={{ padding: '8px 10px' }}>No device matches “{q.trim()}”.</div>}

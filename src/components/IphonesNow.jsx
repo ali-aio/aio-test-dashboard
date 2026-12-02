@@ -36,9 +36,9 @@ export function IphoneTiles({ phones, now }) {
             <div className="stat-value" style={down ? { color: 'var(--text-muted)' } : undefined}>
               {l ? <>{l.pct}<span className="secondary" style={{ fontSize: 13 }}>%</span>{l.charging ? <span title="charging" style={{ fontSize: 16 }}> ⚡</span> : null}</> : '—'}</div>
             <div className="stat-foot">
-              {!l ? 'not read yet' : down ? `disconnected · last read ${hm(l.at)}${new Date(l.at).toDateString() !== new Date(now).toDateString() ? ` ${new Date(l.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}` : `read ${hm(l.at)} · ${l.charging ? 'charging' : 'not charging'}`}
+              {!l ? 'not read yet' : down ? `disconnected · last read ${hm(l.at)}${new Date(l.at).toDateString() !== new Date(now).toDateString() ? ` ${new Date(l.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}` : `read ${hm(l.at)}${p.via === 'usb' ? ' by cable' : ''} · ${l.charging ? 'charging' : 'not charging'}`}
               {/* the T7's pad having a load doesn't mean it's the iPhone (13 Nov: a load in its place): on the pad = the phone charging and the pad loaded */}
-              {!l || down ? '' : l.charging && pad !== false ? ' · on the pad' : l.charging ? ' · on a charger, not the pad' : ' · off the pad'}
+              {!l || down || p.via === 'usb' ? '' : l.charging && pad !== false ? ' · on the pad' : l.charging ? ' · on a charger, not the pad' : ' · off the pad'}
             </div>
           </div>)
       })}

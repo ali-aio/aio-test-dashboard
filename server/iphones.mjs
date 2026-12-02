@@ -66,8 +66,8 @@ export function createIphones(root, { python = path.join(os.homedir(), '.venv-io
         const r = got[u];
         if (r && Number.isFinite(r.pct)) {
           (db.readings[u] ||= []).push([now, r.pct, r.charging ? 1 : 0, list[u].t7 || null]);
-          st.lastOk = now; st.error = null; st.ip = r.ip || st.ip;
-        } else st.error = 'not reachable over Wi-Fi (locked and asleep, off AIO-Office, or not unlocked since it restarted)';
+          st.lastOk = now; st.error = null; st.ip = r.ip || st.ip; st.via = r.via || 'wifi';
+        } else st.error = 'not reachable by cable or over Wi-Fi (locked and asleep, not on the laptop\'s Wi-Fi, or not unlocked since it restarted)';
       }
       try { save(); } catch (e) { log(`iphone-readings.json: ${e.message}`); }
     });

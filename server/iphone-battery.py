@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the battery of the paired iPhones over Wi-Fi (the iPhone on the pad card).
+"""Read the battery of the paired iPhones by USB cable if plugged into the lab laptop, else over Wi-Fi (the iPhone on the pad card).
 
 Run by server/iphones.mjs every few minutes with pymobiledevice3's Python (a venv on the lab laptop,
 ~/.venv-ios). Each iPhone was paired once over USB (pair record in /var/lib/lockdown) and had Wi-Fi
@@ -19,13 +19,23 @@ import plistlib
 import sys
 from pathlib import Path
 
-from pymobiledevice3.lockdown import create_using_tcp, get_mobdev2_lockdowns
+from pymobiledevice3 import usbmux
+from pymobiledevice3.lockdown import create_using_tcp, create_using_usbmux, get_mobdev2_lockdowns
 
 RECORD_DIRS = [Path("/var/lib/lockdown"), Path.home() / ".pymobiledevice3"]
 
 
-def battery(b, ip):
+def pair_record(udid):
+    for d in RECORD_DIRS:
+        f = d / f"{udid}.plist"
+        if f.exists():
+            return plistlib.loads(f.read_bytes())
+    return None
+
+
+def battery(b, ip, via="wifi"):
     return {
+        "via": via,
         "pct": b.get("BatteryCurrentCapacity"),
         "charging": bool(b.get("BatteryIsCharging")),
         "external": bool(b.get("ExternalConnected")),
@@ -55,6 +65,31 @@ async def direct(udid, ip, out):
                     pass
 
 
+async def by_cable(want, out):
+    """A phone plugged into the lab laptop by USB (the user, 2 Dec 2026: the phones weren't on the laptop's Wi-Fi).
+    usbmuxd starts by itself when an iPhone is plugged in; with none plugged in there's no socket and nothing to do."""
+    try:
+        devs = await usbmux.list_devices()
+    except Exception:
+        return
+    for u in want:
+        dev = next((d for d in devs if d.is_usb and d.matches_udid(u)), None)
+        if dev is None or u in out:
+            continue
+        ld = None
+        try:
+            ld = await asyncio.wait_for(create_using_usbmux(serial=dev.serial, autopair=False, pair_record=pair_record(u), connection_type="USB"), 10)
+            out[u] = battery(await ld.get_value(domain="com.apple.mobile.battery"), None, "usb")
+        except Exception as e:
+            print(f"{u} by cable: {type(e).__name__}: {e}", file=sys.stderr)
+        finally:
+            if ld is not None:
+                try:
+                    await ld.close()
+                except Exception:
+                    pass
+
+
 async def browse(want, out, timeout):
     async for ip, ld in get_mobdev2_lockdowns(only_paired=True, timeout=timeout):
         try:
@@ -73,7 +108,8 @@ async def main():
     hints = dict(a.split("=", 1) if "=" in a else (a, None) for a in sys.argv[1:])
     want = set(hints)
     out = {}
-    await asyncio.gather(*(direct(u, ip, out) for u, ip in hints.items() if ip))
+    await by_cable(want, out)
+    await asyncio.gather(*(direct(u, ip, out) for u, ip in hints.items() if ip and u not in out))
     # Bonjour answers come and go (on 2 Nov the phone was missed on the first browse and seen on
     # the third), so browse a few times until every phone asked for has been read.
     for timeout in (8, 12, 16, 20):

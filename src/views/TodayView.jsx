@@ -52,7 +52,7 @@ function ChargeIcon({ state }) {
 const benchDevices = (allDev, fwTests, decl, now) => allDev.filter(d => !onFwTest(fwTests, d.serial, now) || (decl?.group?.kind === 'serials' && (decl.group.serials || []).includes(d.serial)))
 
 // Several cycles at once (the user, 10 Nov 2026: the bench, plus cycles only for firmware-test devices): tick which to show, a full section each, the
-// bench first, the firmware tests' table last. Opens on the cycle with the most devices.
+// bench first, the firmware tests' table last. Every cycle running is shown; a tick box hides one (4 Dec 2026).
 export default function TodayView({ fleet }) {
   const fwTests = useSyncExternalStore(subscribeFw, getFw, getFw)
   const planSync = useSyncExternalStore(subscribePlan, getPlanSync, getPlanSync)
@@ -66,16 +66,18 @@ export default function TodayView({ fleet }) {
     const all = DECLS(), fwOnly = d => !testType(d.testType)?.idle && testType(d.testType)?.expect !== 'charge' && !benchDecls([d]).length
     return [...cyclesOn(all, dayKey(now - 24 * H)), ...cyclesOn(all, todayKey())].filter(c => fwOnly(c.decl) && c.startMs <= now && now - c.endMs <= RECENT_H * H)
   }, [fwTests, planSync.v, todayKey(), Math.floor(now / MIN), win.at2])
-  const [ticked, setTicked] = useState(null) // null until someone ticks: the default below, which follows the cycles as they change
+  // every cycle running is shown, stacked (the user, 4 Dec 2026: "I told you many times, if multiple cycles are running show all on
+  // Today"); a tick box only hides one, and a cycle that starts later shows by itself
+  const [hidden, setHidden] = useState([])
   const benchCycle = cycleAt(benchDecls(DECLS()), now), benchDev = benchDevices(fleet.DEV.filter(d => onBenchAt(d.serial, now)), fwTests, benchCycle?.decl, now)
   const choices = [
     { id: 'bench', tt: benchCycle && testType(benchCycle.decl.testType), n: benchCycle ? activeSerials(benchCycle.decl, benchDev, now).length : benchDev.length, side: null },
     ...sides.map(c => ({ id: c.decl.id, tt: testType(c.decl.testType), n: activeSerials(c.decl, fleet.DEV, now).length, side: c })),
   ]
   const largest = choices.reduce((a, b) => (b.n > a.n ? b : a)) // on a tie, the earlier one: the bench
-  const kept = (ticked || []).filter(id => choices.some(c => c.id === id))
-  const shown = kept.length ? kept : [largest.id]
-  const toggle = id => setTicked(shown.includes(id) ? shown.filter(x => x !== id) : [...shown, id])
+  const visible = choices.filter(c => !hidden.includes(c.id)).map(c => c.id)
+  const shown = visible.length ? visible : [largest.id]
+  const toggle = id => setHidden(h => (h.includes(id) ? h.filter(x => x !== id) : [...h, id]))
   const waiting = !win.at && !Object.keys(win.rows || {}).length && !win.err // still loading: the bench's section says so
   return (
     <div className="view-stack today-sections">

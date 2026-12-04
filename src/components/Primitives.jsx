@@ -52,7 +52,9 @@ export function Stat({ label, value, unit, foot, hero = false, warn = false, bre
 
   useEffect(() => {
     if (!open) return
-    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    // a click in the page's own "are you sure?" box (ask.js, drawn on <body>) is not a click away: the drop-down stays open
+    // so the switch flips in front of you (the user, 4 Dec 2026: WLC on / off closed the WLC list on Yes)
+    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target) && !e.target.closest?.('.ask-overlay')) setOpen(false) }
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)

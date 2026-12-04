@@ -70,8 +70,15 @@ export default function TodayView({ fleet }) {
   // Today"); a tick box only hides one, and a cycle that starts later shows by itself
   const [hidden, setHidden] = useState([])
   const benchCycle = cycleAt(benchDecls(DECLS()), now), benchDev = benchDevices(fleet.DEV.filter(d => onBenchAt(d.serial, now)), fwTests, benchCycle?.decl, now)
+  // The bench devices a bench cycle for some serials doesn't list (4 Dec 2026: Ads only on 00485 / 00606 / 00790 while the other 20
+  // were on charge, and Today showed only the 3): their own section, the Charging Cycle while most of them are on charge.
+  const inSides = new Set(sides.flatMap(c => c.decl.group?.serials || []))
+  const rest = benchCycle && now >= benchCycle.startMs && benchCycle.decl.group?.kind === 'serials'
+    ? benchDev.filter(d => !(benchCycle.decl.group.serials || []).includes(d.serial) && !inSides.has(d.serial) && online(d)).map(d => d.serial) : []
+  const restCharging = rest.filter(sn => fleet.DMAP.get(sn)?.snap?.charging).length
   const choices = [
     { id: 'bench', tt: benchCycle && testType(benchCycle.decl.testType), n: benchCycle ? activeSerials(benchCycle.decl, benchDev, now).length : benchDev.length, side: null },
+    ...(rest.length >= 3 ? [{ id: 'rest', tt: restCharging * 2 > rest.length ? testType('charging') : null, n: rest.length, side: null, rest }] : []),
     ...sides.map(c => ({ id: c.decl.id, tt: testType(c.decl.testType), n: activeSerials(c.decl, fleet.DEV, now).length, side: c })),
   ]
   const largest = choices.reduce((a, b) => (b.n > a.n ? b : a)) // on a tie, the earlier one: the bench
@@ -97,7 +104,7 @@ export default function TodayView({ fleet }) {
         </div>
       )}
       {waiting ? <CycleSection fleet={fleet} auto={auto} side={null} />
-        : choices.filter(c => shown.includes(c.id)).map(c => <CycleSection key={c.id} fleet={fleet} auto={auto} side={c.side} />)}
+        : choices.filter(c => shown.includes(c.id)).map(c => <CycleSection key={c.id} fleet={fleet} auto={auto} side={c.side} rest={c.rest} />)}
       {/* each iPhone's battery, whatever runs today (the user, 13 Nov 2026): in the bench's section, or here when that isn't shown */}
       {!waiting && !shown.includes('bench') && <IphonesNow now={now} />}
       <FwTestsToday fleet={fleet} />
@@ -106,7 +113,7 @@ export default function TodayView({ fleet }) {
 }
 
 /** One cycle on Today. side = null: the bench (whatever is running on it); else a cycle only for firmware-test devices. */
-function CycleSection({ fleet, side, auto }) {
+function CycleSection({ fleet, side, auto, rest = null }) {
   const { allCycles, opts } = fleet
   // a device removed on the Summary screen is off Today from that day on (the user, 13 Nov 2026)
   const allDev = useMemo(() => fleet.DEV.filter(d => onBenchAt(d.serial)), [fleet.DEV, todayKey()])
@@ -115,8 +122,10 @@ function CycleSection({ fleet, side, auto }) {
   const now = Date.now()
   const [planRev, setPlanRev] = useState(0) // bumped after a take-out / put-back, to re-read the plan
   const planSync = useSyncExternalStore(subscribePlan, getPlanSync, getPlanSync) // shared plan changed elsewhere
-  const benchDecl = side ? null : cycleAt(benchDecls(DECLS()), now)?.decl
-  const DEV = useMemo(() => (side ? allDev.filter(d => side.decl.group.serials.includes(d.serial)) : benchDevices(allDev, fwTests, benchDecl, Date.now())), [allDev, fwTests, side?.decl.id, benchDecl?.id, benchDecl?.mod])
+  const benchDecl = side || rest ? null : cycleAt(benchDecls(DECLS()), now)?.decl
+  const restKey = rest ? rest.join(',') : ''
+  const DEV = useMemo(() => (side ? allDev.filter(d => side.decl.group.serials.includes(d.serial)) : rest ? allDev.filter(d => rest.includes(d.serial))
+    : benchDevices(allDev, fwTests, benchDecl, Date.now())), [allDev, fwTests, side?.decl.id, benchDecl?.id, benchDecl?.mod, restKey])
   const win = useSyncExternalStore(subscribeWindow, getWindow, getWindow)
 
   // The day whose run is on now. A run planned 10:00 → 04:00 belongs to the day it started,
@@ -187,6 +196,13 @@ function CycleSection({ fleet, side, auto }) {
       return { ...dayFor(side.key), testType: src.testType, tt: testType(src.testType), decl: src, src,
       serials: activeSerials(src, DEV, now), removed: removedFrom(src), startMs: side.startMs, endMs: side.endMs, overnight: side.overnight, cycleNo: 1, cycleCount: 1 } }
     const decls0 = benchDecls(DECLS())
+    // the bench devices the bench's cycle doesn't list (see TodayView): their charge, else their own run, never that cycle
+    if (rest) {
+      if (chargingMost) return { key: todayKey(), charging: true, status: 'inferred', testType: 'charging', tt: testType('charging'), src: null, decl: null,
+        serials: [...charges.by.keys()], removed: [], startMs: median([...charges.by.values()].map(c => c.t)), endMs: now + H, overnight: false, cycleNo: 1, cycleCount: 1 }
+      return { key: todayKey(), running: !!bench, status: 'unclassified', testType: null, tt: null, src: null, decl: null,
+        serials: DEV.map(d => d.serial), removed: [], startMs: bench?.start ?? now - H, endMs: now + H, overnight: false, cycleNo: 1, cycleCount: 1 }
+    }
     if (!cycleAt(decls0, now) && !chargingMost && bench) {
       // running, but no test on the plan for it yet: timed from when the bench came off the charger.
       // Devices taken out already (held in data/phone.json until there is a plan entry) leave it.
@@ -222,7 +238,7 @@ function CycleSection({ fleet, side, auto }) {
       // devices taken out of this cycle leave its charts and table from the moment they left
       serials: activeSerials(src, DEV, now), removed: removedFrom(src), startMs: pick.startMs, endMs: pick.endMs, overnight: pick.overnight,
       cycleNo: cyclesOn(decls, pick.key).findIndex(c => c.decl.id === src.id) + 1, cycleCount: cyclesOn(decls, pick.key).length }
-  }, [DEV, allCycles, win.at2, todayKey(), planRev, planSync.v, chargingMost, bench?.start, phoneDb, side?.decl.id, side?.endMs])
+  }, [DEV, allCycles, win.at2, todayKey(), planRev, planSync.v, chargingMost, bench?.start, phoneDb, side?.decl.id, side?.endMs, restKey])
   // Take out works before the test is known too (the user, 27 Oct 2026): held for the bench, then
   // moved onto the plan entry as soon as one names the cycle (Auto, or a person on the Cycle plan)
   const canOut = !!T.decl || !!T.pendingOut
@@ -785,8 +801,8 @@ function CycleSection({ fleet, side, auto }) {
         )}
         {/* the iPhones, last on the page (the user, 31 Oct 2026): each one's battery always (13 Nov 2026), and in a discharge cycle the
             hourly table of an iPhone on the pad in place of the load (the lab, 27 Oct 2026), one card */}
-        {!side && (T.charging || !(T.running || T.decl)) && <IphonesNow now={now} />}
-        {!side && !T.charging && (T.running || T.decl) && <PhoneOnPad day={T.key} start={Math.round(chartFrom / 60e3) * 60e3} end={T.endMs} serials={T.serials} now={now} ownStart={sn => runs.get(sn)?.start?.t ?? null} maxHours={T.tt?.loadHours ?? null} />}
+        {!side && !rest && (T.charging || !(T.running || T.decl)) && <IphonesNow now={now} />}
+        {!side && !rest && !T.charging && (T.running || T.decl) && <PhoneOnPad day={T.key} start={Math.round(chartFrom / 60e3) * 60e3} end={T.endMs} serials={T.serials} now={now} ownStart={sn => runs.get(sn)?.start?.t ?? null} maxHours={T.tt?.loadHours ?? null} />}
       </>}
     </div>
   )

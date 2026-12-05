@@ -78,7 +78,13 @@ export function AppToggleAll({ serials, onScreenCount }) {
   }
   const label = busy ? `${prog.action === 'open' ? 'Opening' : 'Closing'} ${prog.done} / ${prog.total}…` : 'Open / Close ▾'
   // the last run's result, for 10 min after it ended
-  const result = prog && !busy && Date.now() - (prog.endedAt || 0) < 600e3 ? `${prog.action === 'open' ? 'Opened' : 'Closed'} ${prog.ok} of ${prog.total}${prog.failed.length ? ` · ${prog.failed.length} failed` : ''}` : null
+  // It says what was SENT and what the screens show NOW: the tablets answering "opened" doesn't keep the app in front (the user, 5 Dec 2026:
+  // "Opened 22 of 22" above a list with 10 on screen was confusing — 13 woke, then went back to screen off or another app)
+  const result = prog && !busy && Date.now() - (prog.endedAt || 0) < 600e3
+    ? `${prog.action === 'open' ? 'Open' : 'Close'} sent to ${prog.ok} of ${prog.total}${prog.failed.length ? ` · ${prog.failed.length} failed` : ''} · ${prog.action === 'open' ? `${onScreenCount} on screen now` : `${onScreenCount} still on screen`}` : null
+  const resultHint = prog?.action === 'open'
+    ? `${prog.ok} tablets answered "opened". The list below is what they report now: ${onScreenCount} of ${serials.length} with ${APP} in front and the screen on. A tablet can go back to screen off or another app after opening it — that is the tablet or app, not this dashboard.`
+    : `${prog?.ok} tablets answered "closed". The list below is what they report now.`
   // when: now, at a time, or every day at a time (the user, 3 Nov 2026: "tomorrow the cycle starts again") — the timed
   // ones run on the lab laptop (server/appSchedule.mjs), on the devices listed now
   const [menu, setMenu] = useState(false)
@@ -101,7 +107,7 @@ export function AppToggleAll({ serials, onScreenCount }) {
   }
   return (
     <span className="app-all" onClick={e => e.stopPropagation()}>
-      {result && <span className={`hint${prog.failed.length ? ' app-all-bad' : ''}`} title={prog.failed.join('\n') || undefined}>{result}</span>}
+      {result && <span className={`hint${prog.failed.length ? ' app-all-bad' : ''}`} title={[resultHint, prog.failed.length ? `Failed:\n${prog.failed.join('\n')}` : ''].filter(Boolean).join('\n\n')}>{result}</span>}
       {jobs.map(j => (
         <span key={j.id} className="app-job" title={`${j.serials.length} devices · set by ${j.by || '—'}${j.last ? ` · last: ${j.last.ok} of ${j.last.total} at ${new Date(j.last.at).toLocaleString()}${j.last.failed?.length ? ` · failed: ${j.last.failed.join(', ')}` : ''}` : ''}`}>
           {jobText(j)}<button type="button" aria-label={`Remove ${jobText(j)}`} onClick={() => drop(j)}>×</button></span>))}

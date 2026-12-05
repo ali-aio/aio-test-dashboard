@@ -591,7 +591,7 @@ when a request changes a rule here, edit the line (don't add a contradicting one
   (no ✓; a failure shows "!" with the reason on hover); its rows show just serial and state (no "· since …", no bar; "Other app" for "Another app in front" — the serial never cut off).
   The drop-down is titled **Ads on screen** and its header has **Open on all** → (once sent) **Close on all** (`AppToggleAll`):
   asks first, three commands at a time over the devices listed (the cycle's, taken-out ones excluded), shows "Opening 7 / 22…"
-  then "21 of 22 done · 1 failed" (failures on hover). It follows the **majority** (most with the app on screen → Close on all,
+  then "21 of 22 done · 1 failed" (failures on hover); once done it reads **"Open sent to 22 of 22 · 10 on screen now"** (close: "· N still on screen"), what was sent and what the screens show now, the why on hover (the user, 5 Dec 2026: "Opened 22 of 22" above a list with 10 on screen was confusing — 13 tablets answered "opened" at 12:35, then went back to screen off or another app within a minute). It follows the **majority** (most with the app on screen → Close on all,
   else Open on all; the user, 30 Oct 2026), and shows the opposite of a bulk command for 2 min after it while the list catches up. Browser → our `POST /api/app/:serial/open|close`
   (server.mjs: lab devices only via `keepDevice`; **open always opens `aio.app.nugget.uatv2`** — the user, 2 Nov 2026: the host-app
   list sometimes named plain `aio.app.nugget`, and Open on all opened that on some tablets, uatv2 on others; **close** stops uatv2

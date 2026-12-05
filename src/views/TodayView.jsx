@@ -29,7 +29,7 @@ import { NotesIn } from '../components/DeviceNotes.jsx'
 
 // A battery end label that would sit on the 0% / 100% axis mark only repeats the axis.
 const pctLabel = v => { const r = Math.round(v); return r >= 100 || r <= 0 ? null : `${r}%` }
-const CSTATE = { conforming: ['pill-ok', 'On track'], drifting: ['pill-warn', 'Drifting'], silent: ['', 'Not reporting'], untyped: ['', 'No test declared'] }
+const CSTATE = { conforming: ['pill-ok', 'On track'], drifting: ['pill-warn', 'Drifting'], silent: ['', 'Not reporting'], waiting: ['', 'Too early to tell'], untyped: ['', 'No test declared'] }
 const statusBadge = st => <span className={`pill ${{ declared: 'pill-run', confirmed: 'pill-ok', inferred: 'pill-warn', unclassified: '', none: '' }[st]}`}>{STATUS[st].label}</span>
 
 const RECENT_H = 6 // a cycle that ended this recently is still shown, with its results
@@ -274,6 +274,7 @@ function CycleSection({ fleet, side, auto, rest = null }) {
   const reporting = conf.filter(c => c.state !== 'silent')
   const conforming = conf.filter(c => c.state === 'conforming')
   const drifting = conf.filter(c => c.state === 'drifting')
+  const tooEarly = conf.filter(c => c.state === 'waiting')
 
   // Each device's own run: when it came off the charger and how fast it is draining. The
   // window opens when the plan says (07:00); the run starts when someone pulls the devices.
@@ -551,8 +552,8 @@ function CycleSection({ fleet, side, auto, rest = null }) {
           // no test named yet: nothing to be on track with, so "—", not a 0 that reads as every device failing (the user, 27 Oct 2026)
           value={!T.tt || T.tt.span ? '—' : <>{conforming.length}<span className="secondary" style={{ fontSize: 13 }}> / {T.serials.length}</span></>}
           delta={T.tt?.span ? 'charges and discharges by design' : !T.tt ? 'no test named yet · set it on the Cycle plan, or Auto names it from the readings' : drifting.length || silent
-            ? [drifting.length && `${drifting.length} drifting`, silent && `${silent} not reporting`].filter(Boolean).join(' · ')
-            : 'every device matches the declared test'} />
+            ? [drifting.length && `${drifting.length} drifting`, silent && `${silent} not reporting`, tooEarly.length && `${tooEarly.length} too early to tell`].filter(Boolean).join(' · ')
+            : tooEarly.length ? `${tooEarly.length} too early to tell · reporting, too few readings yet` : 'every device matches the declared test'} />
         {/* wireless charging: devices whose pad is active now (a load placed on it), from the
             latest check-in; the drop-down lists every device, active ones first and highlighted */}
         {(() => {

@@ -183,7 +183,13 @@ export function dayStats(serial, from) {
 // `ended`: the cycle is over, so a device back on charge at its end did what the test does.
 export function conform(serial, tt, from, to, { ended = false } = {}) {
   const rows = rowsFor(serial).filter(r => { const t = Date.parse(r.timestamp); return t >= from && t <= to; });
-  if (rows.length < 2) return { serial, state: 'silent', rows };
+  // under 2 readings in the cycle is "not reporting" only when the device hasn't checked in for 15 min; else it is reporting, too
+  // few readings yet to judge (5 Dec 2026: the tablets sent nothing 12:36-12:54, so at 13:00 22 of 23 had one reading since the
+  // 12:45 start and Today said "1 device reporting" while all 23 had checked in minutes before)
+  if (rows.length < 2) {
+    const last = rowsFor(serial).at(-1), lastT = last ? Date.parse(last.timestamp) : 0;
+    return { serial, state: Date.now() - lastT < 15 * 60e3 ? 'waiting' : 'silent', rows };
+  }
   const a = rows[0].battery_pct, b = rows[rows.length - 1].battery_pct, chg = !!rows[rows.length - 1].extra?.charging;
   const delta = b - a;
   if (!tt) return { serial, state: 'untyped', delta, rows };

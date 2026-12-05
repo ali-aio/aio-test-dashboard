@@ -909,7 +909,7 @@ not known yet"** → most devices on charge, **Charging Cycle** → a cycle that
   27 Oct 2026: "lines are still stuck"); checked with a headless debug build — the data was arriving every 30 s.
 - **Off charger** with no run timed reads **on charge**, **still full** (≥ 98 %) or **—** (`noStartText`; 6 Nov 2026: devices at 13 % read "still full" while no cycle ran).
 - **"Not reporting" = no check-in for 15 min**, not "under 2 readings since the cycle started" (`conform` in `window.js`: a device with
-  fewer readings that checked in recently is `waiting`, "Too early to tell", counted as reporting; the user, 5 Dec 2026: the tablets sent nothing
+  fewer readings that checked in recently is `waiting`, "Too early to tell", counted as reporting — and so is a discharge under 1 h old that hasn't dropped 3 points yet, not "drifting"; the user, 5 Dec 2026: the tablets sent nothing
   12:36–12:54, and at 13:00 Today said "1 device reporting" and "22 not reporting" while all 23 had checked in minutes before).
 - **On track with plan** shows **—** while no test is named (not "0 / 22", which read as every device off track — the user, 27 Oct 2026).
 - **Reaches 95 % / Reaches 20 %**: the time large, the date small beside it only when it isn't today ("05:18 AM Oct 31"; the user, 30 Oct 2026: the full date wrapped onto two lines),

@@ -194,6 +194,10 @@ export function conform(serial, tt, from, to, { ended = false } = {}) {
   const delta = b - a;
   if (!tt) return { serial, state: 'untyped', delta, rows };
   const ok = tt.expect === 'charge' ? (delta >= 3 || chg) : (-delta >= 3 && (ended || !chg));
+  // a discharge under an hour old that hasn't dropped 3 points yet is too early to call drifting (Ads only drains ~3 %/h; 5 Dec 2026:
+  // "1 drifting" 30 min into the cycle at 100 %)
+  const spanH = (Date.parse(rows[rows.length - 1].timestamp) - Date.parse(rows[0].timestamp)) / 3600e3;
+  if (!ok && tt.expect !== 'charge' && !ended && !chg && spanH < 1) return { serial, state: 'waiting', delta, rows };
   return { serial, state: ok ? 'conforming' : 'drifting', delta, charging: chg, rows };
 }
 

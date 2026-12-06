@@ -20,7 +20,7 @@ import { findOddOnes, mergeAlerts } from '../src/lib/alerts.js'
 import { compactSpans, mergeSpans, screenTime, adsGap, mergeHostApp } from '../src/lib/hostApp.js'
 import { padLoad, padMisplaced } from '../src/lib/pad.js'
 import { loadPart, getSnapshot } from '../src/lib/fleet.js'
-import { runStartOf, drainSplit } from '../src/lib/window.js'
+import { runStartOf, drainSplit, rechargedSince } from '../src/lib/window.js'
 import { takeOutReasons } from '../src/lib/plan.js'
 import RangePicker from '../src/components/RangePicker.jsx'
 import { parseReport, roomSummary, roomStats } from '../src/lib/room.js'
@@ -760,6 +760,14 @@ const mdmCases = []
       .map((c, i) => ({ ...c, screen: { ...st, onPct: i ? 99 : 70 }, adsGap: i === 0 }))
     const h = renderToString(<TestDetail cycles={rc} testType="Restaurant Case" allSerials={all} />).replace(/<!-- -->/g, '')
     want(h.includes('Ads on screen') && h.includes('1 with ads stopped') && h.includes('70%'), 'tile and column on the test screen')
+  })
+  check('Today keeps the last cycle until its devices are recharged: a run-down is not, a load\'s charging flag is not, a charge is', () => {
+    const t0 = Date.UTC(2026, 11, 5, 8), row = (h, pct, ch) => ({ timestamp: new Date(t0 + h * 3600e3).toISOString(), battery_pct: pct, extra: { charging: ch } })
+    const down = [row(0, 100, false), row(12, 60, false), row(24, 1, false)]
+    want(!rechargedSince(down, t0), 'run down, powered off')
+    want(!rechargedSince([row(0, 100, false), row(1, 88, true), row(2, 76, true)], t0), 'charging flag while falling on a load')
+    want(rechargedSince([...down, row(36, 2, true), row(37, 30, true)], t0), 'plugged in')
+    want(!rechargedSince([row(-5, 10, true), row(-1, 100, true), ...down], t0), 'the charge before the cycle')
   })
   check('Battery sorts by %, then by when the device was last heard from (powered off first = lowest)', () => {
     const now = Date.UTC(2026, 10, 28, 10), dev = (pct, minAgo) => ({ snap: { battery_pct: pct, last_seen_at: new Date(now - minAgo * 60e3).toISOString() } })

@@ -10,7 +10,7 @@ import WlcToggle, { WlcToggleAll } from '../components/WlcToggle.jsx'
 import { subscribePhone, getPhone, startPhoneSync, pendingOuts, setPendingOut, pendingNote, setPendingNote } from '../lib/phoneLog.js'
 import { subscribePlan, getPlanSync } from '../lib/planSync.js'
 import { SortTable } from '../components/SortTable.jsx'
-import { loadWindow, subscribeWindow, getWindow, rowsFor, buckets, dayStats, conform, temp, runStartOf, refineStarts, refinedStart, drainSince, drainSplit, WINDOW_HOURS } from '../lib/window.js'
+import { loadWindow, subscribeWindow, getWindow, rowsFor, buckets, dayStats, conform, rechargedSince, temp, runStartOf, refineStarts, refinedStart, drainSince, drainSplit, WINDOW_HOURS } from '../lib/window.js'
 import { testType, ttSlot, resolveDay, STATUS, groupSerials, todayKey, dayKey, dayLong, dayLabel, timeOn, windowOn, cyclesOn, cycleAt, benchDecls, activeSerials, removedFrom, takeOut, putBack, setReboots, TAKE_OUT_REASONS, takeOutReasons, loadDecls, loadRota, setCycleNote } from '../lib/plan.js'
 import { TEMP_WARN, TEMP_LIMIT } from '../lib/profile.js'
 import { fmtDur } from '../lib/cycles.js'
@@ -231,7 +231,14 @@ function CycleSection({ fleet, side, auto, rest = null }) {
     const recent = [...cyclesOn(decls, dayKey(now - 24 * H)), ...todays]
       .filter(c => c.endMs <= now && now - c.endMs <= RECENT_H * H).sort((a, b) => a.endMs - b.endMs).pop() || null
     const next = todays.find(c => c.startMs > now)
-    const pick = cycleAt(decls, now) || (recent && (!next || next.startMs - now > RECENT_H * H) ? recent : null) || next || todays[todays.length - 1] || null
+    // and past RECENT_H, the last cycle stays until its devices go back on charge (the user, 6 Dec 2026: "the cycle should change when the
+    // devices are put on charge" — an Ads only that ran down by 14:00 read "No test set" at night): up to 6 days back, what the readings hold
+    const past = []
+    for (let n = 0; n <= 6; n++) past.push(...cyclesOn(decls, dayKey(now - n * 24 * H)).filter(c => c.endMs <= now))
+    const last = past.sort((a, b) => a.endMs - b.endMs).pop()
+    const lastSerials = last ? activeSerials(last.decl, DEV, now) : []
+    const held = last && lastSerials.length && lastSerials.filter(sn => rechargedSince(rowsFor(sn), last.startMs + H)).length * 2 < lastSerials.length ? last : null
+    const pick = cycleAt(decls, now) || held || (recent && (!next || next.startMs - now > RECENT_H * H) ? recent : null) || next || todays[todays.length - 1] || null
     if (!pick) return dayFor(todayKey())
     const base = dayFor(pick.key), src = pick.decl
     return { ...base, testType: src.testType, tt: testType(src.testType), decl: src, src,
@@ -272,6 +279,8 @@ function CycleSection({ fleet, side, auto, rest = null }) {
   const winTo = Math.min(now, T.endMs)
   const conf = useMemo(() => T.serials.map(s => conform(s, T.tt?.span ? null : T.tt, T.startMs, winTo, { ended: T.endMs < now })), [T, win.at2])
   const reporting = conf.filter(c => c.state !== 'silent')
+  // "N devices reporting" = checked in within 15 min, whatever they did earlier in the cycle (6 Dec 2026: 23 powered-off tablets read "23 reporting")
+  const liveN = T.serials.filter(sn => { const d = fleet.DMAP.get(sn), r = rowsFor(sn).at(-1); return (d && online(d)) || (r && now - Date.parse(r.timestamp) < 15 * MIN) }).length
   const conforming = conf.filter(c => c.state === 'conforming')
   const drifting = conf.filter(c => c.state === 'drifting')
   const tooEarly = conf.filter(c => c.state === 'waiting')
@@ -477,7 +486,7 @@ function CycleSection({ fleet, side, auto, rest = null }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 11.5, letterSpacing: '.04em', color: 'var(--text-3)', fontWeight: 600 }}>
             {dayLong(key)} {waiting ? <span className="pill">Loading</span> : T.charging ? <span className="pill pill-ok">On charge</span> : T.running ? <span className="pill pill-run">Running</span> : statusBadge(T.status)}
             {ended ? <span className="pill">Ended {when(T.endMs)}</span> : null}
-            <span className={`pill ${reporting.length ? 'pill-run pill-live' : ''}`}>Live · {reporting.length} device{reporting.length === 1 ? '' : 's'} reporting</span>
+            <span className={`pill ${liveN ? 'pill-run pill-live' : ''}`}>Live · {liveN} device{liveN === 1 ? '' : 's'} reporting</span>
           </div>
           <h1 style={{ margin: '6px 0 4px', fontSize: 26, lineHeight: 1.15 }}>{waiting ? <><span className="spin" style={{ width: 18, height: 18, verticalAlign: 0 }} /> Finding today's cycle…</> : T.tt ? T.tt.name : T.running ? <>Cycle running <span className="secondary" style={{ fontSize: 16, fontWeight: 500 }}>· test not known yet</span></> : 'No test set'}{T.cycleCount > 1 ? <span className="secondary" style={{ fontSize: 14, fontWeight: 500 }}> · cycle {T.cycleNo} of {T.cycleCount}</span> : null}</h1>
           <div className="secondary" style={{ fontSize: 12.5 }}>
@@ -694,9 +703,9 @@ function CycleSection({ fleet, side, auto, rest = null }) {
             {listShown
               ? <span style={{ display: 'flex', alignItems: 'center', gap: 10 }} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
                   <input className="control" type="search" placeholder="Search this list… (e.g. 044)" value={listQ} onChange={e => setListQ(e.target.value)} style={{ width: 240 }} aria-label="Search the device list" />
-                  <span className="secondary">{reporting.length} reporting</span>
+                  <span className="secondary">{liveN} reporting</span>
                 </span>
-              : <span className="secondary">{reporting.length} reporting · click to show every device — click one to chart it alone</span>}
+              : <span className="secondary">{liveN} reporting · click to show every device — click one to chart it alone</span>}
           </div>
           {listShown && <div className="scroll-x"><SortTable head={[{ label: 'Device' }, { label: 'Against plan' }, ...(rebootCol ? [{ label: 'Reboots', className: 'r' }] : []), { label: 'Battery', className: 'r' }, { label: T.charging ? 'On charger' : 'Off charger', className: 'r' },
               { label: T.charging ? 'Charge rate' : 'Drain', className: 'r' },

@@ -177,6 +177,18 @@ export function dayStats(serial, from) {
     tempPts: rows.filter(r => temp(r) != null).map(r => ({ x: Date.parse(r.timestamp), y: temp(r) })) };
 }
 
+// Has the device been put back on charge since `from`? A reading on charge that is 3+ points above the lowest level seen since
+// then: with a load on the pad a T7 can say `charging` for an hour while its battery falls, which is not a recharge.
+export function rechargedSince(rows, from) {
+  let low = Infinity;
+  for (const r of rows || []) {
+    if (r.empty || Date.parse(r.timestamp) < from) continue;
+    if (r.battery_pct < low) low = r.battery_pct;
+    else if (r.extra?.charging && r.battery_pct >= low + 3) return true;
+  }
+  return false;
+}
+
 // Does a device's telemetry look like the declared test? A discharge test wants the
 // battery going down and the device off charge; a charging test the reverse. The 3-point
 // floor is the one the T7 dashboard uses to decide a run moved the battery at all.

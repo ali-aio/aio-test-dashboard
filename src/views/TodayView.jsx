@@ -4,6 +4,7 @@ import { SPAN, SPAN_LABEL, stateCode } from '../lib/hostApp.js'
 import PartStatus from '../components/PartStatus.jsx'
 import PhoneOnPad from '../components/PhoneOnPad.jsx'
 import IphonesNow from '../components/IphonesNow.jsx'
+import AllDevicesNow from '../components/AllDevicesNow.jsx'
 import AppToggle, { AppToggleAll } from '../components/AppToggle.jsx'
 import { useAutomations } from '../components/useAutomations.js'
 import WlcToggle, { WlcToggleAll } from '../components/WlcToggle.jsx'
@@ -118,6 +119,23 @@ export default function TodayView({ fleet }) {
           })}
         </div>
       )}
+      {/* every lab device and what it is doing now, whichever section it is in (the user, 13 Dec 2026) */}
+      {!waiting && (() => {
+        const label = c => {
+          const tt = c.tt?.name || 'Bench, no test named'
+          const cyc = c.side || (c.id === 'bench' ? benchCycle : null)
+          return cyc && cyc.endMs <= now ? `${tt} · ended ${hm(cyc.endMs)}${dayKey(cyc.endMs) !== todayKey() ? ` ${new Date(cyc.endMs).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}` : tt
+        }
+        const by = new Map()
+        for (const c of choices) {
+          const sns = c.rest || (c.side ? activeSerials(c.side.decl, fleet.DEV, now) : benchCycle ? activeSerials(benchCycle.decl, benchDev, now) : benchDev.map(d => d.serial))
+          for (const sn of sns) if (!by.has(sn)) by.set(sn, label(c))
+        }
+        const outs = new Map()
+        for (const c of [benchCycle, ...sides].filter(Boolean)) for (const r of removedFrom(c.decl, now)) if (!outs.has(r.serial)) outs.set(r.serial, c.decl && testType(c.decl.testType)?.name)
+        const fwName = sn => (fwTests || []).find(x => (x.serials || []).includes(sn) && now >= x.startedAt && (x.endedAt == null || now <= x.endedAt))?.name || null
+        return <AllDevicesNow fleet={fleet} now={now} inCycle={sn => by.get(sn) || null} outOf={sn => outs.get(sn) || null} fwOf={fwName} />
+      })()}
       {waiting ? <CycleSection fleet={fleet} auto={auto} side={null} />
         : choices.filter(c => shown.includes(c.id)).map(c => <CycleSection key={c.id} fleet={fleet} auto={auto} side={c.side} rest={c.rest} />)}
       {/* each iPhone's battery, whatever runs today (the user, 13 Nov 2026): in the bench's section, or here when that isn't shown */}

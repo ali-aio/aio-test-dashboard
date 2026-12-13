@@ -871,6 +871,10 @@ not known yet"** → most devices on charge, **Charging Cycle** → a cycle that
   night: "the cycle should change when the device put on charge"): past `RECENT_H`, the latest ended cycle (up to 6 days back) is kept (`held` in
   `TodayView.jsx`) until at least half its devices have been recharged (`rechargedSince` in `window.js`) or the next cycle starts; devices on charge
   now show the Charging Cycle at once. "N devices reporting" counts check-ins within 15 min (`liveN`).
+- **All devices now** (the user, 13 Dec 2026: "in Today all devices should be showing, which devices are doing what"): a card at the top of Today,
+  open by default (`AllDevicesNow.jsx`), every lab device in bench order — Doing (the section / cycle it is in, "· ended 01:33 Dec 12" for a held one,
+  firmware test, taken out of …, off the lab list, not in a cycle), State (on charge / on battery / powered off (ran down) / not reporting), Battery,
+  App, WLC (`padText`), Last seen; the serial opens the device page.
 - **Still on the charger after the cycle started** (the user, 4 Nov 2026: 00485 / 00606 / 00790 sat on charge an hour into the
   cycle and nobody noticed): once a discharge cycle has run 10 min (named or not), every reporting device with `charging` true
   gets an amber banner above the tiles ("3 devices are still on the charger — the cycle started at 10:59: …", serials clickable)

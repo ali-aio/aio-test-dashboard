@@ -49,6 +49,15 @@ function ChargeIcon({ state }) {
 
 // The bench: every device not on a firmware test, plus firmware-test devices the bench's cycle names by serial (the user, 11 Nov 2026:
 // the whole lab on one Reproducing Boot Loop cycle).
+// The last bench cycle that ended (up to 6 days back) while most of its devices haven't been recharged since: Today keeps it up
+// (the user, 6 Dec 2026). Shared by the bench's section and by TodayView, which lists the bench devices that cycle doesn't hold.
+const heldCycle = (decls, DEV, now) => {
+  const past = []
+  for (let n = 0; n <= 6; n++) past.push(...cyclesOn(decls, dayKey(now - n * 24 * H)).filter(c => c.endMs <= now))
+  const last = past.sort((a, b) => a.endMs - b.endMs).pop()
+  const lastSerials = last ? activeSerials(last.decl, DEV, now) : []
+  return last && lastSerials.length && lastSerials.filter(sn => rechargedSince(rowsFor(sn), last.startMs + H)).length * 2 < lastSerials.length ? last : null
+}
 const benchDevices = (allDev, fwTests, decl, now) => allDev.filter(d => !onFwTest(fwTests, d.serial, now) || (decl?.group?.kind === 'serials' && (decl.group.serials || []).includes(d.serial)))
 
 // Several cycles at once (the user, 10 Nov 2026: the bench, plus cycles only for firmware-test devices): tick which to show, a full section each, the
@@ -69,16 +78,22 @@ export default function TodayView({ fleet }) {
   // every cycle running is shown, stacked (the user, 4 Dec 2026: "I told you many times, if multiple cycles are running show all on
   // Today"); a tick box only hides one, and a cycle that starts later shows by itself
   const [hidden, setHidden] = useState([])
-  const benchCycle = cycleAt(benchDecls(DECLS()), now), benchDev = benchDevices(fleet.DEV.filter(d => onBenchAt(d.serial, now)), fwTests, benchCycle?.decl, now)
+  const onBench = fleet.DEV.filter(d => onBenchAt(d.serial, now))
+  const running = cycleAt(benchDecls(DECLS()), now)
+  const benchCycle = running && now >= running.startMs ? running : running || heldCycle(benchDecls(DECLS()), benchDevices(onBench, fwTests, null, now), now)
+  const benchDev = benchDevices(onBench, fwTests, benchCycle?.decl, now)
   // The bench devices a bench cycle for some serials doesn't list (4 Dec 2026: Ads only on 00485 / 00606 / 00790 while the other 20
-  // were on charge, and Today showed only the 3): their own section, the Charging Cycle while most of them are on charge.
+  // were on charge, and Today showed only the 3): their own section, the Charging Cycle while most of them are on charge. Also beside
+  // a cycle that ended but is still held on Today (13 Dec 2026: the 11 Dec WLC + Discharge on 18 devices was the only section while
+  // 00188 / 00485 / 00606 / 00790 ran or charged), and from one device up: a device that checked in since that cycle started counts.
   const inSides = new Set(sides.flatMap(c => c.decl.group?.serials || []))
+  const heard = d => d.snap && Date.parse(d.snap.last_seen_at) >= Math.min(benchCycle?.startMs ?? now, now - 15 * MIN)
   const rest = benchCycle && now >= benchCycle.startMs && benchCycle.decl.group?.kind === 'serials'
-    ? benchDev.filter(d => !(benchCycle.decl.group.serials || []).includes(d.serial) && !inSides.has(d.serial) && online(d)).map(d => d.serial) : []
+    ? benchDev.filter(d => !(benchCycle.decl.group.serials || []).includes(d.serial) && !inSides.has(d.serial) && (online(d) || heard(d))).map(d => d.serial) : []
   const restCharging = rest.filter(sn => fleet.DMAP.get(sn)?.snap?.charging).length
   const choices = [
     { id: 'bench', tt: benchCycle && testType(benchCycle.decl.testType), n: benchCycle ? activeSerials(benchCycle.decl, benchDev, now).length : benchDev.length, side: null },
-    ...(rest.length >= 3 ? [{ id: 'rest', tt: restCharging * 2 > rest.length ? testType('charging') : null, n: rest.length, side: null, rest }] : []),
+    ...(rest.length ? [{ id: 'rest', tt: restCharging * 2 > rest.length ? testType('charging') : null, n: rest.length, side: null, rest }] : []),
     ...sides.map(c => ({ id: c.decl.id, tt: testType(c.decl.testType), n: activeSerials(c.decl, fleet.DEV, now).length, side: c })),
   ]
   const largest = choices.reduce((a, b) => (b.n > a.n ? b : a)) // on a tie, the earlier one: the bench
@@ -233,11 +248,7 @@ function CycleSection({ fleet, side, auto, rest = null }) {
     const next = todays.find(c => c.startMs > now)
     // and past RECENT_H, the last cycle stays until its devices go back on charge (the user, 6 Dec 2026: "the cycle should change when the
     // devices are put on charge" — an Ads only that ran down by 14:00 read "No test set" at night): up to 6 days back, what the readings hold
-    const past = []
-    for (let n = 0; n <= 6; n++) past.push(...cyclesOn(decls, dayKey(now - n * 24 * H)).filter(c => c.endMs <= now))
-    const last = past.sort((a, b) => a.endMs - b.endMs).pop()
-    const lastSerials = last ? activeSerials(last.decl, DEV, now) : []
-    const held = last && lastSerials.length && lastSerials.filter(sn => rechargedSince(rowsFor(sn), last.startMs + H)).length * 2 < lastSerials.length ? last : null
+    const held = heldCycle(decls, DEV, now)
     const pick = cycleAt(decls, now) || held || (recent && (!next || next.startMs - now > RECENT_H * H) ? recent : null) || next || todays[todays.length - 1] || null
     if (!pick) return dayFor(todayKey())
     const base = dayFor(pick.key), src = pick.decl

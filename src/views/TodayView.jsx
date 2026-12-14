@@ -4,7 +4,7 @@ import { SPAN, SPAN_LABEL, stateCode } from '../lib/hostApp.js'
 import PartStatus from '../components/PartStatus.jsx'
 import PhoneOnPad from '../components/PhoneOnPad.jsx'
 import IphonesNow from '../components/IphonesNow.jsx'
-import AllDevicesNow from '../components/AllDevicesNow.jsx'
+import AllDevicesNow, { useAllDevicesView } from '../components/AllDevicesNow.jsx'
 import AppToggle, { AppToggleAll } from '../components/AppToggle.jsx'
 import { useAutomations } from '../components/useAutomations.js'
 import WlcToggle, { WlcToggleAll } from '../components/WlcToggle.jsx'
@@ -79,6 +79,7 @@ export default function TodayView({ fleet }) {
   // every cycle running is shown, stacked (the user, 4 Dec 2026: "I told you many times, if multiple cycles are running show all on
   // Today"); a tick box only hides one, and a cycle that starts later shows by itself
   const [hidden, setHidden] = useState([])
+  const devView = useAllDevicesView() // the Devices now chips (top) and the All devices drop-down (bottom) share it
   const onBench = fleet.DEV.filter(d => onBenchAt(d.serial, now))
   const running = cycleAt(benchDecls(DECLS()), now)
   const benchCycle = running && now >= running.startMs ? running : running || heldCycle(benchDecls(DECLS()), benchDevices(onBench, fwTests, null, now), now)
@@ -102,6 +103,22 @@ export default function TodayView({ fleet }) {
   const shown = visible.length ? visible : [largest.id]
   const toggle = id => setHidden(h => (h.includes(id) ? h.filter(x => x !== id) : [...h, id]))
   const waiting = !win.at && !Object.keys(win.rows || {}).length && !win.err // still loading: the bench's section says so
+  const devProps = (() => {
+    const label = c => {
+      const tt = c.tt?.name || 'Bench, no test named'
+      const cyc = c.side || (c.id === 'bench' ? benchCycle : null)
+      return cyc && cyc.endMs <= now ? `${tt} · ended ${hm(cyc.endMs)}${dayKey(cyc.endMs) !== todayKey() ? ` ${new Date(cyc.endMs).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}` : tt
+    }
+    const by = new Map()
+    for (const c of choices) {
+      const sns = c.rest || (c.side ? activeSerials(c.side.decl, fleet.DEV, now) : benchCycle ? activeSerials(benchCycle.decl, benchDev, now) : benchDev.map(d => d.serial))
+      for (const sn of sns) if (!by.has(sn)) by.set(sn, label(c))
+    }
+    const outs = new Map()
+    for (const c of [benchCycle, ...sides].filter(Boolean)) for (const r of removedFrom(c.decl, now)) if (!outs.has(r.serial)) outs.set(r.serial, c.decl && testType(c.decl.testType)?.name)
+    const fwName = sn => (fwTests || []).find(x => (x.serials || []).includes(sn) && now >= x.startedAt && (x.endedAt == null || now <= x.endedAt))?.name || null
+    return { fleet, now, inCycle: sn => by.get(sn) || null, outOf: sn => outs.get(sn) || null, fwOf: fwName, view: devView }
+  })()
   return (
     <div className="view-stack today-sections">
       {choices.length > 1 && !waiting && (
@@ -119,28 +136,14 @@ export default function TodayView({ fleet }) {
           })}
         </div>
       )}
-      {/* every lab device and what it is doing now, whichever section it is in (the user, 13 Dec 2026) */}
-      {!waiting && (() => {
-        const label = c => {
-          const tt = c.tt?.name || 'Bench, no test named'
-          const cyc = c.side || (c.id === 'bench' ? benchCycle : null)
-          return cyc && cyc.endMs <= now ? `${tt} · ended ${hm(cyc.endMs)}${dayKey(cyc.endMs) !== todayKey() ? ` ${new Date(cyc.endMs).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}` : tt
-        }
-        const by = new Map()
-        for (const c of choices) {
-          const sns = c.rest || (c.side ? activeSerials(c.side.decl, fleet.DEV, now) : benchCycle ? activeSerials(benchCycle.decl, benchDev, now) : benchDev.map(d => d.serial))
-          for (const sn of sns) if (!by.has(sn)) by.set(sn, label(c))
-        }
-        const outs = new Map()
-        for (const c of [benchCycle, ...sides].filter(Boolean)) for (const r of removedFrom(c.decl, now)) if (!outs.has(r.serial)) outs.set(r.serial, c.decl && testType(c.decl.testType)?.name)
-        const fwName = sn => (fwTests || []).find(x => (x.serials || []).includes(sn) && now >= x.startedAt && (x.endedAt == null || now <= x.endedAt))?.name || null
-        return <AllDevicesNow fleet={fleet} now={now} inCycle={sn => by.get(sn) || null} outOf={sn => outs.get(sn) || null} fwOf={fwName} />
-      })()}
+      {/* every lab device and what it is doing now, whichever section it is in (the user, 13 Dec 2026); the drop-down itself is last */}
+      {!waiting && <AllDevicesNow {...devProps} part="chips" />}
       {waiting ? <CycleSection fleet={fleet} auto={auto} side={null} />
         : choices.filter(c => shown.includes(c.id)).map(c => <CycleSection key={c.id} fleet={fleet} auto={auto} side={c.side} rest={c.rest} />)}
       {/* each iPhone's battery, whatever runs today (the user, 13 Nov 2026): in the bench's section, or here when that isn't shown */}
       {!waiting && !shown.includes('bench') && <IphonesNow now={now} />}
       <FwTestsToday fleet={fleet} />
+      {!waiting && <AllDevicesNow {...devProps} part="card" />}
     </div>
   )
 }

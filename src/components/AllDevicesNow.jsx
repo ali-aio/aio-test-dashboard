@@ -8,8 +8,14 @@ import { ago, dt } from '../lib/format.js'
 // Every lab device on Today, what it is doing now (the user, 13 Dec 2026: "in Today all devices should be showing, which devices are
 // doing what"): the cycle / section it is in (or a firmware test, taken out, off the lab list, not in a cycle), on charge / on battery /
 // silent, battery, app, WLC, last check-in. `inCycle(serial)` -> a label or null, from TodayView's sections.
-export default function AllDevicesNow({ fleet, inCycle, outOf, fwOf, now }) {
-  const [open, setOpen] = useState(true)
+// Two parts: part="chips" (the Devices now row, under Show cycles) and part="card" (the drop-down, last on Today — the user, 14 Dec 2026:
+// "move all devices drop down to the bottom end"). They share `view` = { pick, open, setPick, setOpen } from useAllDevicesView.
+export function useAllDevicesView() {
+  const [pick, setPick] = useState(null), [open, setOpen] = useState(false)
+  return { pick, open, setPick, setOpen }
+}
+export default function AllDevicesNow({ fleet, inCycle, outOf, fwOf, now, part, view }) {
+  const { open, setOpen, pick, setPick } = view
   const devs = [...fleet.DEV, ...(fleet.GONE || [])].slice().sort((a, b) => byBenchOrder(a.serial, b.serial))
   const rows = devs.map(d => {
     const s = d.snap, e = (s && (typeof s.extra === 'string' ? safe(s.extra) : s.extra)) || {}
@@ -23,21 +29,26 @@ export default function AllDevicesNow({ fleet, inCycle, outOf, fwOf, now }) {
   const reporting = rows.filter(r => r.live).length
   // a row of chips like Show cycles: every state with its count, so the whole lab is in view at once (the user, 14 Dec 2026);
   // a click narrows the table below to that state, a second click shows them all again
-  const [pick, setPick] = useState(null)
   const groups = STATES.map(st => ({ ...st, n: rows.filter(r => r.state === st.label).length })).filter(g => g.n)
   const list = pick ? rows.filter(r => r.state === pick) : rows
-  return (<>
+  if (part === 'chips') return (
     <div className="cycle-picker" role="group" aria-label="Device states">
       <span className="cycle-picker-title">Devices now</span>
       {groups.map(g => (
         <button key={g.label} type="button" className={`cycle-pick${pick === g.label ? ' on' : ''}`} aria-pressed={pick === g.label}
           title={pick === g.label ? 'Show every device again' : `Show only the devices ${g.label.toLowerCase()}`}
-          onClick={() => { setPick(p => (p === g.label ? null : g.label)); setOpen(true) }}>
+          onClick={() => {
+            const off = pick === g.label
+            setPick(off ? null : g.label); setOpen(true)
+            if (!off) setTimeout(() => document.getElementById('all-devices-now')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+          }}>
           <span className="cycle-pick-dot" style={{ background: g.color }} />{g.label} <span className="secondary">· {g.n} device{g.n === 1 ? '' : 's'}</span>
         </button>
       ))}
     </div>
-    <div className="card">
+  )
+  return (
+    <div className="card" id="all-devices-now">
       <div className="card-head" role="button" tabIndex={0} aria-expanded={open} style={{ cursor: 'pointer' }}
         onClick={() => setOpen(o => !o)} onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setOpen(o => !o) } }}>
         <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{open ? '▾' : '▸'}</span>All devices now ({pick ? `${list.length} of ${rows.length}` : rows.length})</h2>
@@ -57,7 +68,7 @@ export default function AllDevicesNow({ fleet, inCycle, outOf, fwOf, now }) {
         ))}
       </SortTable></div>}
     </div>
-  </>)
+  )
 }
 
 const STATES = [

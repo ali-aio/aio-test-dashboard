@@ -90,7 +90,11 @@ export default function TodayView({ fleet }) {
   // 00188 / 00485 / 00606 / 00790 ran or charged), and from one device up: a device that checked in since that cycle started counts.
   const inSides = new Set(sides.flatMap(c => c.decl.group?.serials || []))
   const heard = d => d.snap && Date.parse(d.snap.last_seen_at) >= Math.min(benchCycle?.startMs ?? now, now - 15 * MIN)
-  const rest = benchCycle && now >= benchCycle.startMs && benchCycle.decl.group?.kind === 'serials'
+  // the cycle's own devices back on charge (most of those reporting): the bench is one Charging Cycle again, no split (14 Dec 2026: two
+  // Charging Cycle sections side by side, the 18 being recharged and the 4 already on charge)
+  const cycleLive = benchCycle?.decl.group?.kind === 'serials' ? benchDev.filter(d => (benchCycle.decl.group.serials || []).includes(d.serial) && online(d)) : []
+  const cycleCharging = cycleLive.length > 0 && cycleLive.filter(d => d.snap?.charging).length * 2 > cycleLive.length
+  const rest = benchCycle && now >= benchCycle.startMs && benchCycle.decl.group?.kind === 'serials' && !cycleCharging
     ? benchDev.filter(d => !(benchCycle.decl.group.serials || []).includes(d.serial) && !inSides.has(d.serial) && (online(d) || heard(d))).map(d => d.serial) : []
   const restCharging = rest.filter(sn => fleet.DMAP.get(sn)?.snap?.charging).length
   const choices = [

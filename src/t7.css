@@ -2350,3 +2350,8 @@ tr.row-warn > td { background: color-mix(in srgb, var(--status-warning) 14%, tra
   box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: 440px; width: 100%; padding: 16px 18px; }
 .ask-msg { margin: 0 0 14px; line-height: 1.45; white-space: pre-line; }
 .ask-btns { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Today · All devices now: the words read from the left, numbers and times stay right */
+.all-devices table.data th:nth-child(-n+3), .all-devices table.data td:nth-child(-n+3),
+.all-devices table.data th:nth-child(5), .all-devices table.data td:nth-child(5),
+.all-devices table.data th:nth-child(6), .all-devices table.data td:nth-child(6) { text-align: left; }

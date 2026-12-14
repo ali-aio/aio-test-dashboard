@@ -43,7 +43,7 @@ export default function AllDevicesNow({ fleet, inCycle, outOf, fwOf, now }) {
         <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{open ? '▾' : '▸'}</span>All devices now ({pick ? `${list.length} of ${rows.length}` : rows.length})</h2>
         <span className="secondary">{pick ? `${pick} · ` : ''}{reporting} reporting · what each device is doing</span>
       </div>
-      {open && <div className="scroll-x"><SortTable head={[{ label: 'Device' }, { label: 'Doing' }, { label: 'State' }, { label: 'Battery', className: 'r' }, { label: 'App' }, { label: 'WLC' }, { label: 'Last seen', className: 'r' }]}>
+      {open && <div className="scroll-x all-devices"><SortTable head={[{ label: 'Device' }, { label: 'Doing' }, { label: 'State' }, { label: 'Battery', className: 'r' }, { label: 'App' }, { label: 'WLC' }, { label: 'Last seen', className: 'r' }]}>
         {list.map(({ d, s, seen, live, doing, state, app, wlc }) => (
           <tr key={d.serial}>
             <td className="mono"><a className="link-btn plain-link mono" href={`#/nx/device/${d.serial}`}>{d.serial}</a></td>

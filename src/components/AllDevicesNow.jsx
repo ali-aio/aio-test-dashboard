@@ -21,15 +21,30 @@ export default function AllDevicesNow({ fleet, inCycle, outOf, fwOf, now }) {
     return { d, s, seen, live, doing, state, app, wlc }
   })
   const reporting = rows.filter(r => r.live).length
-  return (
+  // a row of chips like Show cycles: every state with its count, so the whole lab is in view at once (the user, 14 Dec 2026);
+  // a click narrows the table below to that state, a second click shows them all again
+  const [pick, setPick] = useState(null)
+  const groups = STATES.map(st => ({ ...st, n: rows.filter(r => r.state === st.label).length })).filter(g => g.n)
+  const list = pick ? rows.filter(r => r.state === pick) : rows
+  return (<>
+    <div className="cycle-picker" role="group" aria-label="Device states">
+      <span className="cycle-picker-title">Devices now</span>
+      {groups.map(g => (
+        <button key={g.label} type="button" className={`cycle-pick${pick === g.label ? ' on' : ''}`} aria-pressed={pick === g.label}
+          title={pick === g.label ? 'Show every device again' : `Show only the devices ${g.label.toLowerCase()}`}
+          onClick={() => { setPick(p => (p === g.label ? null : g.label)); setOpen(true) }}>
+          <span className="cycle-pick-dot" style={{ background: g.color }} />{g.label} <span className="secondary">· {g.n} device{g.n === 1 ? '' : 's'}</span>
+        </button>
+      ))}
+    </div>
     <div className="card">
       <div className="card-head" role="button" tabIndex={0} aria-expanded={open} style={{ cursor: 'pointer' }}
         onClick={() => setOpen(o => !o)} onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setOpen(o => !o) } }}>
-        <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{open ? '▾' : '▸'}</span>All devices now ({rows.length})</h2>
-        <span className="secondary">{reporting} reporting · what each device is doing</span>
+        <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{open ? '▾' : '▸'}</span>All devices now ({pick ? `${list.length} of ${rows.length}` : rows.length})</h2>
+        <span className="secondary">{pick ? `${pick} · ` : ''}{reporting} reporting · what each device is doing</span>
       </div>
       {open && <div className="scroll-x"><SortTable head={[{ label: 'Device' }, { label: 'Doing' }, { label: 'State' }, { label: 'Battery', className: 'r' }, { label: 'App' }, { label: 'WLC' }, { label: 'Last seen', className: 'r' }]}>
-        {rows.map(({ d, s, seen, live, doing, state, app, wlc }) => (
+        {list.map(({ d, s, seen, live, doing, state, app, wlc }) => (
           <tr key={d.serial}>
             <td className="mono"><a className="link-btn plain-link mono" href={`#/nx/device/${d.serial}`}>{d.serial}</a></td>
             <td>{doing}</td>
@@ -42,7 +57,15 @@ export default function AllDevicesNow({ fleet, inCycle, outOf, fwOf, now }) {
         ))}
       </SortTable></div>}
     </div>
-  )
+  </>)
 }
+
+const STATES = [
+  { label: 'On battery', color: 'var(--warn)' },
+  { label: 'On charge', color: 'var(--ok)' },
+  { label: 'Powered off (ran down)', color: 'var(--bad)' },
+  { label: 'Not reporting', color: 'var(--text-secondary)' },
+  { label: "Not in the MDM's list", color: 'var(--border-strong)' },
+]
 
 const safe = (t) => { try { return JSON.parse(t) } catch { return {} } }

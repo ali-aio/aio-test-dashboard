@@ -94,7 +94,10 @@ export default function TodayView({ fleet }) {
     ? benchDev.filter(d => !(benchCycle.decl.group.serials || []).includes(d.serial) && !inSides.has(d.serial) && (online(d) || heard(d))).map(d => d.serial) : []
   const restCharging = rest.filter(sn => fleet.DMAP.get(sn)?.snap?.charging).length
   const choices = [
-    { id: 'bench', tt: benchCycle && testType(benchCycle.decl.testType), n: benchCycle ? activeSerials(benchCycle.decl, benchDev, now).length : benchDev.length, side: null },
+    // with the rest in their own section, the bench's section holds only its cycle's devices (14 Dec 2026: the 4 devices on charge
+    // turned the bench's section into a second Charging Cycle beside the rest's, while its cycle's 18 lay run down)
+    { id: 'bench', tt: benchCycle && testType(benchCycle.decl.testType), n: benchCycle ? activeSerials(benchCycle.decl, benchDev, now).length : benchDev.length, side: null,
+      only: rest.length ? benchCycle.decl.group.serials || [] : null },
     ...(rest.length ? [{ id: 'rest', tt: restCharging * 2 > rest.length ? testType('charging') : null, n: rest.length, side: null, rest }] : []),
     ...sides.map(c => ({ id: c.decl.id, tt: testType(c.decl.testType), n: activeSerials(c.decl, fleet.DEV, now).length, side: c })),
   ]
@@ -139,7 +142,7 @@ export default function TodayView({ fleet }) {
       {/* every lab device and what it is doing now, whichever section it is in (the user, 13 Dec 2026); the drop-down itself is last */}
       {!waiting && <AllDevicesNow {...devProps} part="chips" />}
       {waiting ? <CycleSection fleet={fleet} auto={auto} side={null} />
-        : choices.filter(c => shown.includes(c.id)).map(c => <CycleSection key={c.id} fleet={fleet} auto={auto} side={c.side} rest={c.rest} />)}
+        : choices.filter(c => shown.includes(c.id)).map(c => <CycleSection key={c.id} fleet={fleet} auto={auto} side={c.side} rest={c.rest} cycleOnly={c.only} />)}
       {/* each iPhone's battery, whatever runs today (the user, 13 Nov 2026): in the bench's section, or here when that isn't shown */}
       {!waiting && !shown.includes('bench') && <IphonesNow now={now} />}
       <FwTestsToday fleet={fleet} />
@@ -149,7 +152,7 @@ export default function TodayView({ fleet }) {
 }
 
 /** One cycle on Today. side = null: the bench (whatever is running on it); else a cycle only for firmware-test devices. */
-function CycleSection({ fleet, side, auto, rest = null }) {
+function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
   const { allCycles, opts } = fleet
   // a device removed on the Summary screen is off Today from that day on (the user, 13 Nov 2026)
   const allDev = useMemo(() => fleet.DEV.filter(d => onBenchAt(d.serial)), [fleet.DEV, todayKey()])
@@ -161,7 +164,7 @@ function CycleSection({ fleet, side, auto, rest = null }) {
   const benchDecl = side || rest ? null : cycleAt(benchDecls(DECLS()), now)?.decl
   const restKey = rest ? rest.join(',') : ''
   const DEV = useMemo(() => (side ? allDev.filter(d => side.decl.group.serials.includes(d.serial)) : rest ? allDev.filter(d => rest.includes(d.serial))
-    : benchDevices(allDev, fwTests, benchDecl, Date.now())), [allDev, fwTests, side?.decl.id, benchDecl?.id, benchDecl?.mod, restKey])
+    : benchDevices(allDev, fwTests, benchDecl, Date.now()).filter(d => !cycleOnly || cycleOnly.includes(d.serial))), [allDev, fwTests, side?.decl.id, benchDecl?.id, benchDecl?.mod, restKey, cycleOnly?.join(',')])
   const win = useSyncExternalStore(subscribeWindow, getWindow, getWindow)
 
   // The day whose run is on now. A run planned 10:00 → 04:00 belongs to the day it started,

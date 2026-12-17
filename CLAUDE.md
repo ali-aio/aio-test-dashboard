@@ -767,8 +767,10 @@ when a request changes a rule here, edit the line (don't add a contradicting one
 ### Market Scenario
 - **WLC pattern** (the user, 17 Dec 2026, from the lab's sheet `restaurant_random_log_seed20261019.xlsx`: a 5W WLC tester on 14 pads, load on
   for single 15-min slots at random times, 3 h in all, 10:00 → 21:30, none until 04:00): Today → **WLC** drop-down → **Pattern…**
-  (`WlcPattern.jsx`, logic in `src/lib/wlcPattern.js`, tested; mockup `wlc-random-demo.html`). It opens on a **first screen explaining the two
-  ways**, each with its own button (the user, 17 Dec 2026: "so the user won't be confused"); the settings come after the click, with Change to go back. **Random** (start, cycle length, total load,
+  (`WlcPattern.jsx`, logic in `src/lib/wlcPattern.js`, tested; mockup `wlc-random-demo.html`). **Pattern from: Random | The lab's sheet**, with what
+  the choice means in a box under it (the user, 17 Dec 2026; a separate first screen was tried and undone the same day: "the UI was good earlier").
+  The dialog is drawn on `<body>`, so `Stat` (Primitives.jsx) ignores clicks in `.modal-backdrop`: else the drop-down closed and took the dialog
+  with it ("on click nothing happening"). **Random** (start, cycle length, total load,
   each load 15 / 30 / 60 min or mixed, gap, "loads only until", seed — the same seed gives the same times; same times on all or each its own)
   or **the lab's sheet** (.xlsx / .csv read in the browser, `src/lib/xlsx.js`, no library: Serial / Clock Time / Load Type, a row with a load =
   WLC on for its slot). Preview (strip + times), devices ticked (reporting ones by default). Schedule = one **pattern** on the lab laptop

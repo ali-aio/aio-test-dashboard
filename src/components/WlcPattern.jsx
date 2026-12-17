@@ -50,7 +50,7 @@ function Strip({ list, lenMin, startMin }) {
 export default function WlcPattern({ defaultSerials = [], onClose, onDone }) {
   const DEV = getSnapshot()?.DEV || []
   const lab = useMemo(() => DEV.filter(d => onBenchAt(d.serial)).sort((a, b) => byBenchOrder(short(a.serial), short(b.serial))), [DEV])
-  const [src, setSrc] = useState(null)          // null = the first screen: pick Random or a lab sheet, each explained
+  const [src, setSrc] = useState('random')
   const [start, setStart] = useState(nextQuarter())
   const [lenH, setLenH] = useState('18')
   const [loadH, setLoadH] = useState('3')
@@ -134,42 +134,11 @@ export default function WlcPattern({ defaultSerials = [], onClose, onDone }) {
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
 
-  // first screen (the user, 17 Dec 2026: "on click show what it means so the user won't be confused, and the user clicks
-  // to start"): the two ways, each in plain words with its own button; the settings come after the click
   const head = (
     <div className="card-head">
       <div><h2>WLC pattern</h2><div className="card-sub">A simulated restaurant day: WLC switched on and off at set times · runs on the lab laptop</div></div>
       <button className="rp-x" aria-label="Close" style={{ marginLeft: 'auto' }} disabled={busy} onClick={onClose}>×</button>
     </div>)
-  if (!src) return createPortal(
-    <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="card modal export-dialog wp-dialog" role="dialog" aria-modal="true" aria-label="WLC pattern">
-        {head}
-        <div className="card-body">
-          <p className="wp-lede">The lab laptop turns WLC <b>on</b> (the load on the pad gets charged) and <b>off</b> (it doesn't) at set times
-            over the cycle, like customers putting a phone on the pad and taking it off in a restaurant. Where should the times come from?</p>
-          <div className="wp-choose">
-            <div className="wp-choice">
-              <h3>🎲 Random times</h3>
-              <p>The dashboard picks the times for you. You say how long the cycle is, how much load in all (e.g. 3 h, like a Restaurant
-                Case), how long each load lasts and the last time a load may go on.</p>
-              <p className="secondary">Use it for a new simulated day. Note the seed: the same seed gives the same times again.</p>
-              <button type="button" className="btn btn-primary" onClick={() => setSrc('random')}>Use random times</button>
-            </div>
-            <div className="wp-choice">
-              <h3>📄 A lab sheet</h3>
-              <p>The times come from a sheet the lab already made (.xlsx or .csv): one row per device every 15 min, with <b>Serial No</b>,
-                <b> Clock Time</b> and <b>Load Type</b>. A row with a load ("5W WLC Tester") is WLC on for that 15 min; "No Load" is WLC off.</p>
-              <p className="secondary">Use it when the times are planned in a file, e.g. restaurant_random_log_seed20261019.xlsx, or to repeat a past run exactly.</p>
-              <label className="btn btn-primary">Choose the sheet…<input type="file" accept=".xlsx,.csv" hidden onChange={e => { setSrc('sheet'); pickSheet(e) }} /></label>
-            </div>
-          </div>
-        </div>
-        <div className="card-body export-foot"><span /><button className="btn" onClick={onClose}>Cancel</button></div>
-      </div>
-    </div>,
-    document.body,
-  )
 
   const tick = sn => { const n = new Set(picked); n.has(sn) ? n.delete(sn) : n.add(sn); setPicked(n) }
   return createPortal(
@@ -178,15 +147,20 @@ export default function WlcPattern({ defaultSerials = [], onClose, onDone }) {
         {head}
         <div className="card-body export-body">
           <section>
-            <div className="wp-from">Times from: <b>{src === 'sheet' ? '📄 a lab sheet' : '🎲 random times'}</b>
-              <button type="button" className="link-btn" disabled={busy} onClick={() => { setSrc(null); setSheet(null) }}>Change</button>
-              <span className="secondary">{src === 'sheet' ? 'WLC on for each 15 min the sheet has a load, off otherwise.' : 'The dashboard picks when WLC goes on and off, within the limits below.'}</span></div>
+            <div className="export-h">Pattern from</div>
+            <Seg label="Pattern from" value={src} set={setSrc} opts={[['random', 'Random'], ['sheet', 'The lab\'s sheet']]} />
+            {/* what the choice means, under the switch (the user, 17 Dec 2026: "on click show what it means so the user won't be confused") */}
+            <div className="wp-about">{src === 'random'
+              ? <>The dashboard picks the times for you, within the limits below: how long the cycle is, how much load in all (e.g. 3 h, like a
+                  Restaurant Case), how long each load lasts and the last time a load may go on. The same seed gives the same times again.</>
+              : <>The times come from a sheet the lab already made (.xlsx or .csv, e.g. restaurant_random_log_seed20261019.xlsx): one row per device
+                  every 15 min with <b>Serial No</b>, <b>Clock Time</b> and <b>Load Type</b>. A row with a load ("5W WLC Tester") is WLC on for that
+                  15 min, "No Load" is WLC off. Choose the sheet to start.</>}</div>
             {src === 'sheet' && <div className="wp-sheet">
               <label className="btn btn-sm">{sheet ? 'Choose another…' : 'Choose the sheet…'}<input type="file" accept=".xlsx,.csv" onChange={pickSheet} hidden /></label>
               {sheet && (sheet.error ? <span className="wp-bad">{sheet.name}: {sheet.error}</span>
                 : <span>{sheet.name}: {sheet.serials.length} devices, {sheet.slotMin}-min rows, {clockText(sheet.startMin)} → {clockText(sheet.startMin + sheet.lenMin)}, {sheet.same ? 'the same times for all' : 'each device its own times'}
                   {sheet.unknown?.length > 0 && <span className="wp-bad"> · not lab devices, left out: {sheet.unknown.map(short).join(', ')}</span>}</span>)}
-              <div className="help">Reads the Serial, Clock Time and Load Type columns: a row with a load (anything but "No Load") is WLC on for that row's slot.</div>
             </div>}
           </section>
 

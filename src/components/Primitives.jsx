@@ -54,8 +54,11 @@ export function Stat({ label, value, unit, foot, hero = false, warn = false, bre
     if (!open) return
     // a click in the page's own "are you sure?" box (ask.js, drawn on <body>) is not a click away: the drop-down stays open
     // so the switch flips in front of you (the user, 4 Dec 2026: WLC on / off closed the WLC list on Yes)
-    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target) && !e.target.closest?.('.ask-overlay')) setOpen(false) }
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    // nor is a click in a dialog opened from the drop-down (WLC → Pattern…, drawn on <body>): closing the drop-down took the
+    // dialog with it, so every click in it did "nothing" (the user, 17 Dec 2026)
+    const away = (t) => !t.closest?.('.ask-overlay') && !t.closest?.('.modal-backdrop')
+    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target) && away(e.target)) setOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.modal-backdrop')) setOpen(false) }
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)
     return () => {

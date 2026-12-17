@@ -10,5 +10,9 @@
 // #define WIFI2_SSID    "UniFi - HW Team"
 // #define WIFI2_PASS    "change-me"
 // #define LAPTOP_IP2    "192.168.201.27"
+// optional third network, the same way
+// #define WIFI3_SSID    "AIO-Guest"
+// #define WIFI3_PASS    "change-me"
+// #define LAPTOP_IP3    ""
 // one name per sensor: shown on Today when there is more than one (letters, digits, - or _)
 #define SENSOR_NAME   "room"

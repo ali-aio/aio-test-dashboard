@@ -1,8 +1,8 @@
 // Lab room temperature / humidity → the test dashboard on the lab laptop.
 // ESP32-S3 + SHT30 (I2C, address 0x44; 0x45 with ADDR pulled high). Every READ_S seconds it reads the SHT30 and
 // prints one line on both USB-C ports (COM at 115200, and the chip's own USB):  ROOM {"sensor":"room","t":23.63,"rh":52.2}
-// The lab's way (18 Nov 2026): over Wi-Fi, following the lab laptop between AIO-Office and UniFi - HW Team (WIFI_* and
-// WIFI2_* in secrets.h). Plugged into the laptop's USB, the server reads those lines too (server/roomSerial.mjs).
+// The lab's way (18 Nov 2026): over Wi-Fi, following the lab laptop between AIO-Office, UniFi - HW Team and (17 Dec 2026)
+// AIO-Guest (WIFI_*, WIFI2_*, WIFI3_* in secrets.h). Plugged into the laptop's USB, the server reads those lines too (server/roomSerial.mjs).
 // It POSTs {"sensor","readings":[{"t","rh","ago"}]} to http://<laptop>:8090/api/room/report
 // (server/room.mjs). Readings that couldn't be sent (laptop restarting, Wi-Fi down) are kept, up to
 // QUEUE_MAX, and go with the next post, each with how many seconds ago it was taken.
@@ -59,6 +59,9 @@ static const Net NETS[] = {
   { WIFI_SSID, WIFI_PASS, LAPTOP_IP },
 #ifdef WIFI2_SSID
   { WIFI2_SSID, WIFI2_PASS, LAPTOP_IP2 },
+#endif
+#ifdef WIFI3_SSID
+  { WIFI3_SSID, WIFI3_PASS, LAPTOP_IP3 },
 #endif
 };
 static const int NNETS = sizeof(NETS) / sizeof(NETS[0]);

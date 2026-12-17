@@ -339,9 +339,9 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
     const start = refinedStart(c.serial, s0) || s0
     return [c.serial, { start, rows: c.rows, rate: drainSince(c.rows, start), split: drainSplit(c.rows, start), now: c.rows[c.rows.length - 1].battery_pct }]
   })), [coarse, refineRev])
-  // came off the charger below 95 % with the bench: not fully charged at the start — in the cycle, but in their own drop-down,
+  // came off the charger below 100 % with the bench (the user, 17 Dec 2026: "show all that are not 100 % even if it is 99 %"): not fully charged at the start — in the cycle, but in their own drop-down,
   // not the list, the charts or the bench's figures (the user, 24 Nov 2026: "there should be a separate drop-down for them")
-  const notFull = useMemo(() => new Set(!T.charging && !T.tt?.span ? [...runs].filter(([, r]) => r.start && r.start.pct < 95).map(([sn]) => sn) : []),
+  const notFull = useMemo(() => new Set(!T.charging && !T.tt?.span ? [...runs].filter(([, r]) => r.start && r.start.pct < 100).map(([sn]) => sn) : []),
     [runs, T.charging, T.tt?.span])
   const all = [...runs].filter(([sn]) => !notFull.has(sn)).map(([, r]) => r), started = all.filter(r => r.start)
   const runStart = T.tt?.span ? T.startMs : started.length ? median(started.map(r => r.start.t)) : null
@@ -799,11 +799,10 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
         </div>
         {notFull.size > 0 && (
           <div className="card">
-            {/* devices that came off the charger with the bench below 95 %: in the cycle, listed apart (the user, 24 Nov 2026) */}
+            {/* devices that came off the charger with the bench below 100 %: in the cycle, listed apart (the user, 24 Nov 2026; 100 % from 17 Dec) */}
             <div className="card-head" role="button" tabIndex={0} aria-expanded={nfOpen} style={{ cursor: 'pointer' }}
               onClick={() => setNfOpen(o => !o)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setNfOpen(o => !o) } }}>
-              <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{nfOpen ? '▾' : '▸'}</span>Not fully charged at the start ({notFull.size})</h2>
-              <span className="secondary">came off the charger below 95 % · not in the list, charts or figures above · click one to chart it alone</span></div>
+              <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{nfOpen ? '▾' : '▸'}</span>Not fully charged at the start ({notFull.size})</h2></div>
             {nfOpen && <div className="scroll-x"><SortTable head={[{ label: 'Device' }, { label: 'Off charger', className: 'r' }, { label: 'Battery then', className: 'r' }, { label: 'Battery now', className: 'r' }, { label: 'Drain', className: 'r' }, { label: 'State' }]}>
               {[...notFull].sort(byBenchOrder).map(sn => {
                 const r = runs.get(sn), d = fleet.DMAP.get(sn), off = d ? !online(d) : true, seen = d?.snap?.last_seen_at ? Date.parse(d.snap.last_seen_at) : null

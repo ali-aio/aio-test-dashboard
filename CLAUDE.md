@@ -706,9 +706,9 @@ when a request changes a rule here, edit the line (don't add a contradicting one
   sweep 1 h after the cycle ends as `part:<id>:<serial>`), with **`partialStart`** (its start %), the CSV's Left the cycle column, and out of the
   whole-run averages (`incomplete`). The 95 % rule for what is a cycle stays.
   **They are listed apart** (the user, 24 Nov 2026: "there should be a separate drop-down for devices that weren't in the cycle"): on Today a
-  **Not fully charged at the start (N)** drop-down after Devices today, closed by default (device, off charger, battery then / now, drain, state;
+  **Not fully charged at the start (N)** drop-down after Devices today, closed by default, no description in its title row (the user, 17 Dec 2026) (device, off charger, battery then / now, drain, state;
   a click charts it alone), and they are out of Devices today, the charts and the bench's figures (`notFull` in `TodayView.jsx`: off the charger
-  below 95 %); on each test screen a **Not fully charged at the start** card after Left the cycle (`NotFullStart.jsx`), and out of Every cycle.
+  **below 100 %** on Today — the user, 17 Dec 2026: "show all that are not 100 % even if it is 99 %"; the test screens' card still follows the detector's 95 %); on each test screen a **Not fully charged at the start** card after Left the cycle (`NotFullStart.jsx`), and out of Every cycle.
 - An hour without readings is neither WLC active nor inactive (null), never filled from the run's flag.
 - **Devices in one cycle can leave the charger at different times** (the user, said more than once; 30 Oct 2026: "be careful
   with it"): every per-device rule — load hours, cycle length, short cycle, drain, the iPhone card's hours — uses **that

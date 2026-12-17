@@ -934,7 +934,8 @@ not known yet"** → most devices on charge, **Charging Cycle** → a cycle that
 - **"Not reporting" = no check-in for 15 min**, not "under 2 readings since the cycle started" (`conform` in `window.js`: a device with
   fewer readings that checked in recently is `waiting`, "Too early to tell", counted as reporting — and so is a discharge under 1 h old that hasn't dropped 3 points yet, not "drifting"; the user, 5 Dec 2026: the tablets sent nothing
   12:36–12:54, and at 13:00 Today said "1 device reporting" and "22 not reporting" while all 23 had checked in minutes before).
-- **On track with plan** shows **—** while no test is named (not "0 / 22", which read as every device off track — the user, 27 Oct 2026).
+- **On track with plan** shows **—** while no test is named (not "0 / 22", which read as every device off track — the user, 27 Oct 2026), and while most devices are
+  too early to judge (none on track yet, half or more under 1 h and under 3 points down; the user, 17 Dec 2026: "why is it saying 0 on track"), the reason below it.
 - **Reaches 95 % / Reaches 20 %**: the time large, the date small beside it only when it isn't today ("05:18 AM Oct 31"; the user, 30 Oct 2026: the full date wrapped onto two lines),
   time and date never split over two lines (`nowrap`; 3 Nov 2026: "Nov" / "4" broke apart); the 0 % note reads "04:41 AM Nov 4" the same way.
   Under Reaches 20 % the note always gives **0 %** too: "2h 10m from now · 0 % ≈ 21:40", and once past 20 % (value Done)

@@ -598,8 +598,11 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
         {/* a yellow border on a tile where some devices behave differently from the rest (the user, 27 Oct 2026) */}
         <Metric label="On track with plan" warn={!!T.tt && !T.tt.span && (drifting.length > 0 || silent > 0)} color={T.tt && !T.tt.span && conforming.length === T.serials.length ? 'var(--ok)' : drifting.length ? 'var(--warn)' : null}
           // no test named yet: nothing to be on track with, so "—", not a 0 that reads as every device failing (the user, 27 Oct 2026)
-          value={!T.tt || T.tt.span ? '—' : <>{conforming.length}<span className="secondary" style={{ fontSize: 13 }}> / {T.serials.length}</span></>}
-          delta={T.tt?.span ? 'charges and discharges by design' : !T.tt ? 'no test named yet · set it on the Cycle plan, or Auto names it from the readings' : drifting.length || silent
+          // most devices too early to judge (under 1 h and under 3 points down): "—" too, not "0 / 23" (the user, 17 Dec 2026: "why is it saying 0 on track")
+          value={!T.tt || T.tt.span || (!conforming.length && tooEarly.length * 2 >= T.serials.length) ? '—' : <>{conforming.length}<span className="secondary" style={{ fontSize: 13 }}> / {T.serials.length}</span></>}
+          delta={T.tt?.span ? 'charges and discharges by design' : !T.tt ? 'no test named yet · set it on the Cycle plan, or Auto names it from the readings'
+            : !conforming.length && tooEarly.length * 2 >= T.serials.length ? [`${tooEarly.length} too early to tell (judged after 1 h or a 3-point drop)`, drifting.length && `${drifting.length} drifting`, silent && `${silent} not reporting`].filter(Boolean).join(' · ')
+            : drifting.length || silent
             ? [drifting.length && `${drifting.length} drifting`, silent && `${silent} not reporting`, tooEarly.length && `${tooEarly.length} too early to tell`].filter(Boolean).join(' · ')
             : tooEarly.length ? `${tooEarly.length} too early to tell · reporting, too few readings yet` : 'every device matches the declared test'} />
         {/* wireless charging: devices whose pad is active now (a load placed on it), from the

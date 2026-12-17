@@ -142,10 +142,10 @@ export default function App() {
     : lifetimeOf(filters.serials || [], sn => fleet.DMAP.get(sn)?.snap)),
   [filters.serials, DEV, range?.from, range && Math.floor(range.to / 60e3), fleet.readings, fleet.curves, win.at2])
   const analysis = ['overview', 'comparison', 'thermal', 'summary'].includes(view)
-  const body = error ? <ErrorPanel error={error} />
+  const body = view === 'fw' ? <FwVersionsView /> // a static list: needs nothing from the MDM
+    : error ? <ErrorPanel error={error} />
     : !ready ? <div className="empty-note">Loading the fleet from the MDM…</div>
     : view === 'device' ? (() => { const sn = decodeURIComponent(hash.slice('#/nx/device/'.length)); return <DeviceView key={sn} serial={sn} d={fleet.DMAP.get(sn)} cycles={cycles} onOpenTest={openDeviceTest} /> })()
-    : view === 'fw' ? <FwVersionsView />
     : view === 'today' ? <TodayView fleet={fleet} />
     : view === 'plan' ? <CyclePlanView fleet={fleet} cycles={cycles} onOpenCycle={openCycle} />
     : (

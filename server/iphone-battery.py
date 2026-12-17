@@ -25,14 +25,6 @@ from pymobiledevice3.lockdown import create_using_tcp, create_using_usbmux, get_
 RECORD_DIRS = [Path("/var/lib/lockdown"), Path.home() / ".pymobiledevice3"]
 
 
-def pair_record(udid):
-    for d in RECORD_DIRS:
-        f = d / f"{udid}.plist"
-        if f.exists():
-            return plistlib.loads(f.read_bytes())
-    return None
-
-
 def battery(b, ip, via="wifi"):
     return {
         "via": via,
@@ -67,7 +59,8 @@ async def direct(udid, ip, out):
 
 async def by_cable(want, out):
     """A phone plugged into the lab laptop by USB (the user, 2 Dec 2026: the phones weren't on the laptop's Wi-Fi).
-    usbmuxd starts by itself when an iPhone is plugged in; with none plugged in there's no socket and nothing to do."""
+    usbmuxd starts by itself when an iPhone is plugged in; with none plugged in there's no socket and nothing to do.
+    usbmuxd supplies the pair record itself: passing ours made the battery domain come back without its values (17 Dec 2026)."""
     try:
         devs = await usbmux.list_devices()
     except Exception:
@@ -78,7 +71,7 @@ async def by_cable(want, out):
             continue
         ld = None
         try:
-            ld = await asyncio.wait_for(create_using_usbmux(serial=dev.serial, autopair=False, pair_record=pair_record(u), connection_type="USB"), 10)
+            ld = await asyncio.wait_for(create_using_usbmux(serial=dev.serial, autopair=False, connection_type="USB"), 10)
             out[u] = battery(await ld.get_value(domain="com.apple.mobile.battery"), None, "usb")
         except Exception as e:
             print(f"{u} by cable: {type(e).__name__}: {e}", file=sys.stderr)

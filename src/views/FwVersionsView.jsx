@@ -9,7 +9,7 @@ export default function FwVersionsView() {
     <div className="view-stack">
       <Card title="FW versions" sub={`Every device type and the versions in use · updated ${fmtDate(FW_UPDATED)}`} flush>
         <table className="data">
-          <thead><tr><th>Device</th><th>Versions</th></tr></thead>
+          <thead><tr><th style={{ textAlign: 'left' }}>Device</th><th style={{ textAlign: 'left', width: '100%' }}>Versions</th></tr></thead>
           <tbody>
             {FW_VERSIONS.map(r => (
               <tr key={r.device}>

@@ -164,6 +164,9 @@ Firmware client at no venue); anything else answers 404. Every control call is i
   **served at `/`** (`server.mjs` answers `/` with `dist/app.html`; `/index.html`, `/dist/` and
   `/dist/app.html` redirect to `/`, keeping the `#/nx/…` part). It is the only dashboard: the v1 page is
   no longer reachable (the user, 21 Oct 2026: "we don't need the old view").
+- **FW versions** tab (after Summary, `#/nx/fw`, `src/views/FwVersionsView.jsx`; the user, 17 Dec 2026): a plain table of every device
+  type (T7, Kiosk 2.0, Kiosk 1.0, POS, KDS, MenuBoards, MPOS) and the versions in use, typed in by the lab — a static list in
+  `src/lib/fwVersions.js` (only the T7 reports to the testdata API). Edit that file, and `FW_UPDATED`, when a version changes.
 - **Device search + device page** — `src/components/DeviceSearch.jsx` sits in the header on every
   screen (`/` focuses it); a match opens `#/nx/device/<serial>` (`src/views/DeviceView.jsx`): status
   now, totals, battery curve per test, tests it has run (click → that test filtered to the device)

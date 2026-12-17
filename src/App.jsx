@@ -24,6 +24,7 @@ import DevicesView from './views/DevicesView.jsx'
 import DeviceView from './views/DeviceView.jsx'
 import DeviceSearch from './components/DeviceSearch.jsx'
 import ExportDialog from './components/ExportDialog.jsx'
+import FwVersionsView from './views/FwVersionsView.jsx'
 import TodayView from './views/TodayView.jsx'
 import CyclePlanView from './views/CyclePlanView.jsx'
 import { listEvents } from './lib/events.js'
@@ -41,12 +42,14 @@ const VIEWS = [
   { id: 'comparison', hash: '#/nx/comparison', label: 'Comparison' },
   { id: 'thermal', hash: '#/nx/thermal', label: 'Thermal' },
   { id: 'summary', hash: '#/nx/summary', label: 'Summary' },
+  { id: 'fw', hash: '#/nx/fw', label: 'FW versions' },
 ]
 const ROUTE = h => h.startsWith('#/nx/device/') ? 'device'
   : h.startsWith('#/nx/comparison') ? 'comparison'
   : h.startsWith('#/nx/thermal') ? 'thermal'
   : h.startsWith('#/nx/summary') ? 'summary'
   : h.startsWith('#/nx/health') ? 'summary' // Health is now the Summary's last card
+  : h.startsWith('#/nx/fw') ? 'fw'
   : h.startsWith('#/nx/today') ? 'today'
   : h.startsWith('#/nx/plan') ? 'plan'
   : 'overview' // v2 only now: any other address opens the Overview
@@ -142,6 +145,7 @@ export default function App() {
   const body = error ? <ErrorPanel error={error} />
     : !ready ? <div className="empty-note">Loading the fleet from the MDM…</div>
     : view === 'device' ? (() => { const sn = decodeURIComponent(hash.slice('#/nx/device/'.length)); return <DeviceView key={sn} serial={sn} d={fleet.DMAP.get(sn)} cycles={cycles} onOpenTest={openDeviceTest} /> })()
+    : view === 'fw' ? <FwVersionsView />
     : view === 'today' ? <TodayView fleet={fleet} />
     : view === 'plan' ? <CyclePlanView fleet={fleet} cycles={cycles} onOpenCycle={openCycle} />
     : (

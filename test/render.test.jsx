@@ -12,6 +12,7 @@ import Devices from '../src/views/DevicesView.jsx'
 import Today from '../src/views/TodayView.jsx'
 import CyclePlan from '../src/views/CyclePlanView.jsx'
 import DeviceView from '../src/views/DeviceView.jsx'
+import FwVersions from '../src/views/FwVersionsView.jsx'
 import { lifetimeOf, cyclesInRange, keepDevice, batterySortKey } from '../src/lib/device.js'
 import FilterBar, { FilterPills } from '../src/components/FilterBar.jsx'
 import { DateList } from '../src/components/DatePicker.jsx'
@@ -77,6 +78,7 @@ const cases = {
   'health, no cycles': [HealthView, { fleet: { DEV, allCycles: [], DMAP: new Map(DEV.map(d => [d.serial, d])), opts: DEFAULTS, at: 1 }, cycles: [] }],
   thermal: [Thermal, { cycles, allSerials: all, onFilter: nop }],
   summary: [Devices, { cycles, allSerials: all, events: [], onEventsChanged: nop, onFilter: nop, issues: [], files: [] }],
+  'fw versions': [FwVersions, { cycles: [] }],
 }
 let failed = 0
 console.log('cycles', cycles.length, '| types:', tts.join(' | '))

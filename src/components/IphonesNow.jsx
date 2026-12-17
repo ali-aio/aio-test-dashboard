@@ -50,7 +50,7 @@ export function IphonesHead({ open, setOpen, down, children }) {
   return (
     <div className="card-head" role="button" tabIndex={0} aria-expanded={open} style={{ cursor: 'pointer' }}
       onClick={toggle} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle() } }}>
-      <div><h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{open ? '▾' : '▸'}</span>iPhones</h2><IphonesSub down={down} /></div>
+      <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{open ? '▾' : '▸'}</span>iPhones</h2>
       {children}
     </div>
   )

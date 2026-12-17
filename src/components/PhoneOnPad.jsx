@@ -127,7 +127,7 @@ export default function PhoneOnPad({ day, start: benchStart, end, serials, now, 
       <IphonesHead open={open} setOpen={setOpen} down={down}>
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', marginLeft: 'auto' }} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
           {/* picking a T7 adds it straight away (no Add button — the user, 27 Oct 2026) */}
-          <select className="control" value="" onChange={e => { if (e.target.value) setPhoneDevice(day, e.target.value, true, by()) }} aria-label="Add a T7 with an iPhone on its pad">
+          <select className="control head-pick" value="" onChange={e => { if (e.target.value) setPhoneDevice(day, e.target.value, true, by()) }} aria-label="Add a T7 with an iPhone on its pad">
             <option value="">Add a T7 with an iPhone…</option>
             {free.map(s => <option key={s} value={s}>{s}</option>)}
           </select>

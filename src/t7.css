@@ -2324,6 +2324,10 @@ tr.row-warn > td { background: color-mix(in srgb, var(--status-warning) 14%, tra
 
 /* Today: several cycles at once, a section each */
 .view-stack.today-sections { gap: 40px; }
+/* the cards after the sections (iPhones, firmware tests, All devices now) are 20 px apart like the cards inside one (the user, 17 Dec 2026: "use equal spacer in between") */
+.today-sections > .view-stack ~ .card { margin-top: -20px; }
+/* a select in a drop-down card's title row doesn't make it taller than the others (the iPhones card's "Add a T7 with an iPhone…") */
+.card-head select.control.head-pick { padding: 2px 8px; font-size: 12px; margin: -4px 0; }
 
 .cycle-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: -24px; }
 .cycle-picker-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-right: 4px; }

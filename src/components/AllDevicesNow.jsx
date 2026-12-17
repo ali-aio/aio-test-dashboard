@@ -52,7 +52,7 @@ export default function AllDevicesNow({ fleet, inCycle, outOf, fwOf, now, part, 
       <div className="card-head" role="button" tabIndex={0} aria-expanded={open} style={{ cursor: 'pointer' }}
         onClick={() => setOpen(o => !o)} onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setOpen(o => !o) } }}>
         <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{open ? '▾' : '▸'}</span>All devices now ({pick ? `${list.length} of ${rows.length}` : rows.length})</h2>
-        <span className="secondary">{pick ? `${pick} · ` : ''}{reporting} reporting · what each device is doing</span>
+        {pick ? <span className="secondary">{pick}</span> : null}
       </div>
       {open && <div className="scroll-x all-devices"><SortTable head={[{ label: 'Device' }, { label: 'Doing' }, { label: 'State' }, { label: 'Battery', className: 'r' }, { label: 'App' }, { label: 'WLC' }, { label: 'Last seen', className: 'r' }]}>
         {list.map(({ d, s, seen, live, doing, state, app, wlc }) => (

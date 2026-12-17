@@ -747,7 +747,7 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
                   <input className="control" type="search" placeholder="Search this list… (e.g. 044)" value={listQ} onChange={e => setListQ(e.target.value)} style={{ width: 240 }} aria-label="Search the device list" />
                   <span className="secondary">{liveN} reporting</span>
                 </span>
-              : <span className="secondary">{liveN} reporting · click to show every device — click one to chart it alone</span>}
+              : null /* no description in the title row (the user, 17 Dec 2026) */}
           </div>
           {listShown && <div className="scroll-x"><SortTable head={[{ label: 'Device' }, { label: 'Against plan' }, ...(rebootCol ? [{ label: 'Reboots', className: 'r' }] : []), { label: 'Battery', className: 'r' }, { label: T.charging ? 'On charger' : 'Off charger', className: 'r' },
               { label: T.charging ? 'Charge rate' : 'Drain', className: 'r' },
@@ -825,8 +825,7 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
             {/* a drop-down like Devices today, closed by default (the user, 27 Oct 2026) */}
             <div className="card-head" role="button" tabIndex={0} aria-expanded={outOpen} style={{ cursor: 'pointer' }}
               onClick={() => setOutOpen(o => !o)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOutOpen(o => !o) } }}>
-              <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{outOpen ? '▾' : '▸'}</span>Taken out of this cycle ({T.removed.length})</h2>
-              <span className="secondary">kept on record · {T.decl ? `their cycles from then on don't count toward ${T.tt?.name}` : 'held until the test is named, then put on the cycle'}</span></div>
+              <h2><span aria-hidden="true" style={{ display: 'inline-block', width: 16 }}>{outOpen ? '▾' : '▸'}</span>Taken out of this cycle ({T.removed.length})</h2></div>
             {outOpen && <div className="scroll-x"><SortTable head={[{ label: 'Device' }, { label: 'Taken out' }, { label: 'Reason' }, { label: 'Note' }, { label: 'By' }, { label: '', sortable: false }]}>
               {/* a click shows the device alone in the charts above, as in Devices today (the user, 27 Oct 2026) */}
               {T.removed.map(r => (

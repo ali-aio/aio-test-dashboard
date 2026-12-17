@@ -24,6 +24,7 @@ static const uint32_t READ_S = 60;
 static const int QUEUE_MAX = 240; // 4 h at one a minute
 static const bool USE_WIFI = sizeof(WIFI_PASS) > 1; // no password = USB only
 
+static void say(const char *s);
 struct Reading { uint32_t ms; float t; float rh; };
 static Reading queue_[QUEUE_MAX];
 static int qn = 0;
@@ -70,7 +71,7 @@ static int cur = 0, fails = 0;
 
 static void nextNet(const char *why) {
   if (NNETS < 2) return;
-  Serial0.printf("wifi: %s on %s, trying %s\n", why, NETS[cur].ssid, NETS[(cur + 1) % NNETS].ssid);
+  { char l[160]; snprintf(l, sizeof l, "wifi: %s on %s, trying %s", why, NETS[cur].ssid, NETS[(cur + 1) % NNETS].ssid); say(l); }
   MDNS.end();
   WiFi.disconnect(true);
   cur = (cur + 1) % NNETS; fails = 0;
@@ -82,7 +83,7 @@ static void wifiUp() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(NETS[cur].ssid, NETS[cur].pass);
   for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(250);
-  if (WiFi.status() == WL_CONNECTED) { Serial0.printf("wifi %s on %s\n", WiFi.localIP().toString().c_str(), NETS[cur].ssid); MDNS.begin(SENSOR_NAME); }
+  if (WiFi.status() == WL_CONNECTED) { char l[120]; snprintf(l, sizeof l, "wifi %s on %s", WiFi.localIP().toString().c_str(), NETS[cur].ssid); say(l); MDNS.begin(SENSOR_NAME); }
   else nextNet("couldn't join");
 }
 
@@ -114,7 +115,7 @@ static bool sendQueue() {
   http.addHeader("Content-Type", "application/json");
   int code = http.POST(body);
   http.end();
-  Serial0.printf("POST %s → %d (%d readings)\n", url.c_str(), code, qn);
+  { char l[160]; snprintf(l, sizeof l, "POST %s -> %d (%d readings)", url.c_str(), code, qn); say(l); }
   if (code == 200) { qn = 0; fails = 0; return true; }
   if (code < 0) lastResolve = 0; // couldn't connect: ask mDNS again next time
   // the laptop not reachable here (or answering with an error) several times running: it may be on the other network

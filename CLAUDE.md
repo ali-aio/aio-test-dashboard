@@ -928,6 +928,7 @@ not known yet"** → most devices on charge, **Charging Cycle** → a cycle that
 - A tile where **some devices behave differently from the rest** gets a **yellow border** (`warn` on `Stat` / `Metric`, the user,
   27 Oct 2026): On track with plan (a test is set and some drift or don't report), WLC · load placed (devices unlike the
   majority), Ads on screen (an ads test with the app off somewhere, or a minority off).
+- **No descriptions in the drop-downs' title rows** (the user, 17 Dec 2026: Devices today, Not fully charged at the start, Taken out of this cycle, iPhones, All devices now — just the title and count; Devices today keeps its search while open, All devices now the state picked from the chips).
 - **Taken out of this cycle** is a drop-down (closed by default, like Devices today); its rows are clickable like Devices today: the device alone in the charts above (its own readings).
 - Today's charts average the devices per 10 min (each point at the mean time of its readings) and **end on now**: the last
   point is every device's latest check-in (≤ 15 min old) at the newest one's time, in place of the running 10-min bucket

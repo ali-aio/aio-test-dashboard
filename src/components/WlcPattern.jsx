@@ -188,6 +188,8 @@ export default function WlcPattern({ defaultSerials = [], onClose, onDone }) {
           <section>
             <div className="export-h">Devices <span className="secondary">· {picked.size} ticked</span>
               <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                {/* All = every lab device, offline ones too (a tablet off the MDM takes a switch when it reconnects); the user, 17 Dec 2026 */}
+                <button type="button" className="btn btn-sm" onClick={() => setPicked(new Set(lab.map(d => d.serial)))}>All</button>
                 <button type="button" className="btn btn-sm" onClick={() => setPicked(new Set(lab.filter(d => online(d)).map(d => d.serial)))}>All reporting</button>
                 <button type="button" className="btn btn-sm" onClick={() => setPicked(new Set())}>None</button></span></div>
             <div className="dev-pick"><div className="dev-pick-list">

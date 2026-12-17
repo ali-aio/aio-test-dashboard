@@ -773,7 +773,7 @@ when a request changes a rule here, edit the line (don't add a contradicting one
   with it ("on click nothing happening"). **Random** (start, cycle length, total load,
   each load 15 / 30 / 60 min or mixed, gap, "loads only until", seed — the same seed gives the same times; same times on all or each its own)
   or **the lab's sheet** (.xlsx / .csv read in the browser, `src/lib/xlsx.js`, no library: Serial / Clock Time / Load Type, a row with a load =
-  WLC on for its slot). Preview (strip + times), devices ticked (reporting ones by default). Schedule = one **pattern** on the lab laptop
+  WLC on for its slot). Preview (strip + times), devices ticked (reporting ones by default; **All** / **All reporting** / **None**). Schedule = one **pattern** on the lab laptop
   (`addPattern` in `server/appSchedule.mjs`, `POST /api/app-schedule { pattern, steps, by }`: one-off wlc_on / wlc_off jobs, devices switched at
   one moment in one job); a chip "⟳ Pattern · next WLC on 12:30 · 9 of 24 left ×" in the WLC header, **× cancels the rest and turns WLC off** on
   its devices (`removePattern`, `then: 'wlc_off'`). A start up to 1 h ago runs from now (loads over are skipped, one under way starts at once).

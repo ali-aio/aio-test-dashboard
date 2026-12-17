@@ -2373,3 +2373,12 @@ tr.row-warn > td { background: color-mix(in srgb, var(--status-warning) 14%, tra
 .wp-times b { color: var(--text-primary); font-weight: 600; }
 .wp-dev { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .wp-check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.wp-lede { margin: 0 0 14px; font-size: 13px; line-height: 1.5; }
+.wp-choose { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wp-choice { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.wp-choice h3 { margin: 0; font-size: 15px; }
+.wp-choice p { margin: 0; font-size: 12.5px; line-height: 1.5; }
+.wp-choice .btn { margin-top: auto; align-self: flex-start; }
+.wp-from { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; }
+.wp-from .secondary { flex-basis: 100%; font-size: 12px; }
+@media (max-width: 640px) { .wp-choose { grid-template-columns: 1fr; } }

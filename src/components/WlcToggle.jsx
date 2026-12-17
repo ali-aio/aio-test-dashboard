@@ -191,6 +191,8 @@ export function WlcToggleAll({ serials, enabledCount }) {
       {result && <span className={`hint${prog.failed.length || prog.waiting?.length ? ' app-all-bad' : ''}`} title={[...prog.failed, ...(prog.waiting?.length ? [`Not connected to the MDM right now (they switch when they reconnect): ${prog.waiting.join(', ')}`] : [])].join('\n') || undefined}>{result}</span>}
       {patChips}{chips}{ruleChips}
       {busy && <span className="hint"><span className="spin" style={{ width: 10, height: 10 }} /> {prog.done} / {prog.total}…</span>}
+      {/* WLC on / off ▾ · Pattern… · Toggle ▾ on one line (the user, 17 Dec 2026) */}
+      <span className="wlc-btns">
       {/* one form: on / off · now or at a time · for how long · once or every day (the user, 5 Nov 2026) */}
       <span className="wlc-menu-wrap">
         <button type="button" className="btn btn-sm" disabled={busy} aria-expanded={!!hold} onClick={() => { setMenu(false); setHold(h => (h ? null : 'plan')) }}>WLC on / off ▾</button>
@@ -223,6 +225,7 @@ export function WlcToggleAll({ serials, enabledCount }) {
             </span>
           </span>
         )}
+      </span>
       </span>
     </span>
   )

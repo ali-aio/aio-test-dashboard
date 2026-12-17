@@ -2374,3 +2374,7 @@ tr.row-warn > td { background: color-mix(in srgb, var(--status-warning) 14%, tra
 .wp-dev { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .wp-check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .wp-about { margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 10px; }
+/* Today → WLC drop-down: its three buttons on one line (the user, 17 Dec 2026), the drop-down wide enough for them */
+.wlc-btns { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.stat-popover.is-wide:has(.wlc-btns) { width: min(460px, calc(100vw - 32px)); }
+.stat-popover:has(.wlc-btns) .files-head .hint { white-space: nowrap; }

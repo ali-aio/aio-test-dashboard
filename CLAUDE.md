@@ -765,6 +765,16 @@ when a request changes a rule here, edit the line (don't add a contradicting one
 - No ageing seen up to ~100 cycles (load drain flat at ~11.5 %/h; the 12 / 11 / 12 / 11 pattern between age bands is noise).
 
 ### Market Scenario
+- **WLC pattern** (the user, 17 Dec 2026, from the lab's sheet `restaurant_random_log_seed20261019.xlsx`: a 5W WLC tester on 14 pads, load on
+  for single 15-min slots at random times, 3 h in all, 10:00 → 21:30, none until 04:00): Today → **WLC** drop-down → **Pattern…**
+  (`WlcPattern.jsx`, logic in `src/lib/wlcPattern.js`, tested; mockup `wlc-random-demo.html`). **Random** (start, cycle length, total load,
+  each load 15 / 30 / 60 min or mixed, gap, "loads only until", seed — the same seed gives the same times; same times on all or each its own)
+  or **the lab's sheet** (.xlsx / .csv read in the browser, `src/lib/xlsx.js`, no library: Serial / Clock Time / Load Type, a row with a load =
+  WLC on for its slot). Preview (strip + times), devices ticked (reporting ones by default). Schedule = one **pattern** on the lab laptop
+  (`addPattern` in `server/appSchedule.mjs`, `POST /api/app-schedule { pattern, steps, by }`: one-off wlc_on / wlc_off jobs, devices switched at
+  one moment in one job); a chip "⟳ Pattern · next WLC on 12:30 · 9 of 24 left ×" in the WLC header, **× cancels the rest and turns WLC off** on
+  its devices (`removePattern`, `then: 'wlc_off'`). A start up to 1 h ago runs from now (loads over are skipped, one under way starts at once).
+  Ticked by default: a **Market Scenario** hand entry (`keepTest`, the pattern as its note, `wlcPattern` = the pattern id) and a note on each device.
 - **The lab's what-if runs are their own test** (the user, 9 Nov 2026), `market` in `TEST_TYPES`, kept out of Restaurant Case's averages: the user gives the WLC on / off times (from a sheet or in chat), the same for every device in the cycle, run once, no battery trigger for now (several days and battery rules may come later). Each step is a one-off `wlc_on` / `wlc_off` job in `server/appSchedule.mjs`, and the cycle needs a hand entry in the plan **before it starts**, or Auto names the bench first. Its Drain by hour has WLC active / inactive bars (`WLC_BAR_TESTS`), an hour counting as active when a load was on for at least half of it.
 
 ### Auto plan

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random WLC pattern — mockup</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg:#f0f0f3; --surface:#fff; --surface-2:#f6f6f8; --border:rgba(0,0,0,.1); --border-strong:rgba(0,0,0,.18); --sep:rgba(0,0,0,.1);
+  --text:#1d1d1f; --text-2:#4b4b4f; --text-3:#6e6e73;
+  --primary:#f9674e; --primary-h:#ec4f33; --focus:rgba(249,103,78,.35); --sel-soft:rgba(249,103,78,.14);
+  --ok:#248a3d; --ok-bg:rgba(52,199,89,.14); --run:#0a6cdf; --run-bg:rgba(10,108,223,.12); --warn:#b25000; --warn-bg:rgba(255,159,10,.16);
+  --bad:#d70015; --off:#6e6e73; --off-bg:rgba(120,120,128,.14); --grid:rgba(0,0,0,.07);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  color-scheme: dark;
+  --bg:#161618; --surface:#1e1e20; --surface-2:#252528; --border:rgba(255,255,255,.1); --border-strong:rgba(255,255,255,.2); --sep:rgba(255,255,255,.1);
+  --text:#f5f5f7; --text-2:#c7c7cc; --text-3:#98989d; --sel-soft:rgba(249,103,78,.26);
+  --ok:#30d158; --ok-bg:rgba(48,209,88,.16); --run:#4ea1ff; --run-bg:rgba(78,161,255,.16); --warn:#ffb340; --warn-bg:rgba(255,159,10,.16);
+  --off:#98989d; --off-bg:rgba(152,152,157,.16); --grid:rgba(255,255,255,.08);
+} }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:13px/1.4 var(--font); }
+.wrap { max-width:1120px; margin:0 auto; padding:20px; }
+h1 { font-size:18px; margin:0 0 4px; } .lede { color:var(--text-3); margin:0 0 18px; }
+.panel { background:var(--surface); border:.5px solid var(--sep); border-radius:8px; overflow:hidden; margin-bottom:14px; }
+.panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px; border-bottom:.5px solid var(--sep); background:var(--surface-2); min-height:36px; flex-wrap:wrap; }
+.panel-head b { font-weight:600; } .panel-body { padding:12px; }
+.muted { color:var(--text-3); font-size:11.5px; }
+.grid { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; align-items:start; }
+.row { display:grid; grid-template-columns:130px 1fr; align-items:center; gap:10px; padding:6px 0; border-bottom:.5px solid var(--sep); }
+.row:last-child { border-bottom:0; } .row > label { color:var(--text-2); }
+.seg { display:inline-flex; background:rgba(120,120,128,.14); border-radius:7px; padding:2px; gap:2px; flex-wrap:wrap; }
+.seg button { border:0; background:transparent; padding:0 10px; height:22px; border-radius:5px; color:var(--text-2); font:inherit; font-size:12px; cursor:pointer; }
+.seg button.on { background:var(--surface); color:var(--text); font-weight:500; box-shadow:0 1px 2px rgba(0,0,0,.18); }
+.input { height:26px; padding:0 8px; border:.5px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--text); font:inherit; }
+.input:focus { outline:none; box-shadow:0 0 0 3px var(--focus); }
+.input.n { width:64px; } .input.t { width:118px; }
+.btn { height:26px; padding:0 12px; border-radius:6px; border:0; background:rgba(120,120,128,.18); color:var(--text); font:inherit; cursor:pointer; }
+.btn:hover { filter:brightness(.96); } .btn.primary { background:var(--primary); color:#fff; } .btn.primary:hover { background:var(--primary-h); }
+.btn.small { height:22px; padding:0 8px; font-size:12px; }
+.inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.devs { display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:4px 8px; }
+.devs label { font-family:var(--mono); font-size:12px; display:flex; gap:5px; align-items:center; }
+.devs label.dim { color:var(--text-3); }
+.sentence { background:var(--sel-soft); border-radius:6px; padding:8px 10px; margin:10px 0; line-height:1.5; }
+table { width:100%; border-collapse:collapse; } th { text-align:left; font-weight:500; font-size:11px; color:var(--text-3); padding:4px 8px; border-bottom:.5px solid var(--sep); }
+td { padding:3px 8px; font-variant-numeric:tabular-nums; } tbody tr:nth-child(even) td { background:var(--surface-2); }
+td.done { color:var(--text-3); text-decoration:line-through; }
+.pill { display:inline-block; padding:0 7px; border-radius:9px; font-size:11px; line-height:18px; }
+.pill.on { background:var(--ok-bg); color:var(--ok); } .pill.off { background:var(--off-bg); color:var(--off); } .pill.run { background:var(--run-bg); color:var(--run); }
+.strip svg { width:100%; height:auto; display:block; }
+.tile { border:.5px solid var(--sep); border-radius:8px; padding:8px 10px; background:var(--surface); }
+.tile .k { color:var(--text-3); font-size:11.5px; } .tile .v { font-size:20px; font-weight:600; }
+.auto { color:var(--run); font-size:12px; margin-top:4px; }
+.chip { display:inline-flex; gap:6px; align-items:center; background:var(--run-bg); color:var(--run); border-radius:10px; padding:0 4px 0 8px; font-size:12px; line-height:20px; }
+.chip button { border:0; background:transparent; color:inherit; cursor:pointer; font-size:13px; }
+.note { border-left:3px solid var(--primary); padding:6px 10px; background:var(--surface-2); border-radius:0 6px 6px 0; margin:6px 0; }
+.pc { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .pc ul { margin:4px 0; padding-left:18px; }
+.warn { color:var(--warn); } .hidden { display:none; }
+.drop { border:1px dashed var(--border-strong); border-radius:6px; padding:8px; color:var(--text-2); }
+@media (max-width:900px) { .grid { grid-template-columns:1fr; } .pc { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Random WLC pattern: mockup</h1>
+  <p class="lede">Design only, mock data, nothing is sent. Where it would live: Today → <b>WLC</b> drop-down → <b>WLC on / off ▾</b> → a new "Random pattern" choice next to Now / At a time.</p>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><b>WLC on / off · Random pattern</b><span class="muted">schedules one-off WLC on / off jobs on the lab laptop</span></div>
+        <div class="panel-body">
+          <div class="row"><label>Pattern from</label>
+            <div class="seg" id="src"><button data-v="random" class="on">Random</button><button data-v="sheet">A lab sheet</button></div></div>
+
+          <div id="sheetRow" class="row hidden"><label>Sheet</label>
+            <div><div class="drop">📄 <b>restaurant_random_log_seed20261019.xlsx</b>: 14 devices, 15-min slots, 10:00 AM → 4:00 AM · <a href="#" onclick="return false">Choose another…</a></div>
+            <div class="muted" style="margin-top:4px">Reads Serial No, Clock Time and Load Type. A slot with a load means WLC on for that slot.</div></div></div>
+
+          <div class="row"><label>Start</label>
+            <div class="inline"><input class="input t" type="time" id="start" value="10:00"><span class="muted">today · WLC turns on at the first load slot</span></div></div>
+          <div class="row"><label>Cycle length</label>
+            <div class="inline"><input class="input n" type="number" id="len" value="18" min="1" max="30"> h <span class="muted" id="endTxt"></span></div></div>
+
+          <div id="randRows">
+            <div class="row"><label>Total load time</label>
+              <div class="inline"><input class="input n" type="number" id="loadH" value="3" step="0.25" min="0.25"> h
+                <span class="muted">(a Restaurant Case has 3 h)</span></div></div>
+            <div class="row"><label>Each load</label>
+              <div class="seg" id="slot"><button data-v="15" class="on">15 min</button><button data-v="30">30 min</button><button data-v="60">1 h</button><button data-v="mix">Mixed 15–45 min</button></div></div>
+            <div class="row"><label>Gap between loads</label>
+              <div class="inline">at least <input class="input n" type="number" id="gap" value="30" step="15" min="0"> min</div></div>
+            <div class="row"><label>Loads only until</label>
+              <div class="inline"><input class="input t" type="time" id="until" value="21:30"><span class="muted">no load after this (the "night" of the restaurant)</span></div></div>
+            <div class="row"><label>Seed</label>
+              <div class="inline"><input class="input" style="width:120px" id="seed" value="20261019">
+                <button class="btn small" id="shuffle">🎲 Shuffle</button><span class="muted">same seed = same pattern, so a run can be repeated</span></div></div>
+          </div>
+
+          <div class="row"><label>Same for every device</label>
+            <div class="seg" id="same"><button data-v="1" class="on">Yes, one pattern</button><button data-v="0">No, each device its own</button></div></div>
+
+          <div class="row" style="align-items:start"><label>Devices</label>
+            <div><div class="inline" style="margin-bottom:6px"><button class="btn small" id="all">All</button><button class="btn small" id="none">None</button><span class="muted" id="devN"></span></div>
+            <div class="devs" id="devs"></div></div></div>
+
+          <div class="row"><label>Record it</label>
+            <label class="inline"><input type="checkbox" id="rec" checked> Add a <b>Market Scenario</b> plan entry with this pattern as its note (keeps it out of Restaurant Case averages; Auto won't rename it)</label></div>
+
+          <div class="sentence" id="sentence"></div>
+          <div class="inline"><button class="btn primary" id="go">Schedule 24 switches</button><button class="btn" onclick="document.getElementById('tbl').scrollIntoView({behavior:'smooth'})">See the times</button></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><b>Preview</b><span class="muted" id="prevSub"></span></div>
+        <div class="panel-body">
+          <div class="strip" id="strip"></div>
+          <table id="tbl"><thead><tr><th>#</th><th>WLC on</th><th>WLC off</th><th>Load</th><th>Hour of cycle</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-head"><b>How Today shows it once scheduled</b></div>
+        <div class="panel-body">
+          <div class="tile">
+            <div class="k">WLC · load placed</div>
+            <div class="v" id="tileV">0 / 14</div>
+            <div class="auto" id="tileAuto">Nothing scheduled</div>
+          </div>
+          <div style="margin-top:10px" id="chips"></div>
+          <div class="muted" style="margin-top:8px">The chip sits in the WLC drop-down's header. <b>×</b> cancels every switch still to come and leaves WLC off. Hover: the full list, what has run, failures.</div>
+          <div class="inline" style="margin-top:10px"><button class="btn small" id="sim">▶ Play the day fast</button><span class="muted">a mock run of the schedule</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><b>Cycle note it would write</b></div>
+        <div class="panel-body"><div class="note" id="noteTxt"></div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><b>Is it worth it?</b></div>
+        <div class="panel-body pc">
+          <div><b style="color:var(--ok)">Pros</b><ul>
+            <li>The lab sets a scenario alone, without this chat</li>
+            <li>One click instead of 24 timed jobs set by hand</li>
+            <li>Repeatable: seed or sheet gives the same times again</li>
+            <li>Plan entry + note written at once: no Auto mix-up later</li>
+            <li>Uses what exists (lab laptop schedule, WLC command)</li>
+          </ul></div>
+          <div><b class="warn">Cons / limits</b><ul>
+            <li>Switches WLC, not the load: the tester stays on the pad</li>
+            <li>A tablet off the MDM takes a switch late (on reconnect)</li>
+            <li>A deploy / restart in the middle delays a step until it's back</li>
+            <li>"Each device its own" makes the bench harder to compare</li>
+          </ul></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BENCH = ['00142','00077','00226','00089','00429','00387','00044','00122','00172','00100','00442','00232','00318','00080','00188','00280','00064','00231','00833','00485','00606','00790','00281','00875'];
+const SHEET_DEVS = ['00089','00429','00387','00044','00122','00442','00281','00232','00318','00080','00188','00280','00064','00231'];
+const SHEET_SLOTS = [0,5,10,14,18,23,27,30,35,38,43,45]; // 15-min slots from 10:00 with "5W WLC Tester"
+const $ = id => document.getElementById(id);
+const st = { src:'random', slot:'15', same:'1', picked:new Set(SHEET_DEVS) };
+
+function rng(seed) { let a = 0; for (const c of String(seed)) a = (a * 31 + c.charCodeAt(0)) | 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const fmt = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; };
+const dur = m => m >= 60 ? `${Math.floor(m/60)} h${m%60 ? ' ' + m%60 + ' min' : ''}` : `${m} min`;
+
+function build(seed) {
+  const start = toMin($('start').value), len = +$('len').value * 60;
+  if (st.src === 'sheet') return SHEET_SLOTS.map(i => ({ on: i * 15, off: i * 15 + 15 })).filter(x => x.off <= len);
+  let until = toMin($('until').value) - start; if (until <= 0) until += 1440; until = Math.min(until, len);
+  const total = Math.round(+$('loadH').value * 60 / 15) * 15, gap = +$('gap').value, r = rng(seed);
+  const pieces = []; let left = total;
+  while (left > 0) { let d = st.slot === 'mix' ? [15,30,45][Math.floor(r() * 3)] : +st.slot; d = Math.min(d, left); pieces.push(d); left -= d; }
+  // spread: free time (until - loads - gaps) split at random between the loads, on a 15-min grid
+  const need = pieces.reduce((a, b) => a + b, 0) + gap * (pieces.length - 1);
+  if (need > until) return null;
+  const free = (until - need) / 15, cuts = pieces.map(() => r()).concat(r()), sum = cuts.reduce((a, b) => a + b, 0);
+  let units = cuts.map(c => Math.floor(c / sum * free)); let rest = free - units.reduce((a, b) => a + b, 0);
+  while (rest-- > 0) units[Math.floor(r() * units.length)]++;
+  units[0] = 0; // first load at the start, like the sheet (WLC on at 10:00)
+  const out = []; let t = 0;
+  pieces.forEach((d, i) => { t += units[i] * 15 + (i ? gap : 0); out.push({ on: t, off: t + d }); t += d; });
+  return out;
+}
+
+function render() {
+  $('sheetRow').classList.toggle('hidden', st.src !== 'sheet'); $('randRows').classList.toggle('hidden', st.src === 'sheet');
+  const start = toMin($('start').value), len = +$('len').value * 60;
+  $('endTxt').textContent = `ends ${fmt(start + len)}${start + len >= 1440 ? ' tomorrow' : ''}`;
+  const devs = [...st.picked];
+  $('devN').textContent = `${devs.length} of ${BENCH.length} ticked`;
+  const p = build($('seed').value);
+  const tb = $('tbl').querySelector('tbody');
+  if (!p) { tb.innerHTML = `<tr><td colspan="5" class="warn">That much load with those gaps doesn't fit before "Loads only until". Shorten the load or the gaps.</td></tr>`;
+    $('strip').innerHTML = ''; $('sentence').textContent = ''; return; }
+  const load = p.reduce((a, x) => a + x.off - x.on, 0), n = p.length * 2;
+  st.plan = p;
+  tb.innerHTML = p.map((x, i) => `<tr data-i="${i}"><td>${i + 1}</td><td>${fmt(start + x.on)}</td><td>${fmt(start + x.off)}</td><td>${dur(x.off - x.on)}</td><td>${(x.on / 60).toFixed(2).replace(/\.?0+$/,'')} h</td></tr>`).join('');
+  $('prevSub').textContent = `${p.length} loads · ${dur(load)} in all · ${n} switches${st.same === '0' ? ' · showing device 1 of ' + devs.length : ''}`;
+  // strip
+  const W = 1000, H = 64, x = m => 10 + m / len * (W - 20);
+  let s = `<svg viewBox="0 0 ${W} ${H}" ><rect x="10" y="14" width="${W-20}" height="22" rx="4" fill="var(--off-bg)"/>`;
+  p.forEach(q => s += `<rect x="${x(q.on)}" y="14" width="${Math.max(2, x(q.off) - x(q.on))}" height="22" fill="var(--ok)"/>`);
+  for (let h = 0; h <= len / 60; h += 2) s += `<line x1="${x(h*60)}" x2="${x(h*60)}" y1="38" y2="44" stroke="var(--text-3)"/><text x="${x(h*60)}" y="57" font-size="11" text-anchor="middle" fill="var(--text-3)">${fmt(start + h*60)}</text>`;
+  s += `<text x="12" y="10" font-size="11" fill="var(--text-3)">green = WLC on (load charged) · grey = WLC off</text></svg>`;
+  $('strip').innerHTML = s;
+  const words = `Turn WLC on and off on <b>${devs.length} devices</b>, ${p.length} times between <b>${fmt(start)}</b> and <b>${fmt(start + p[p.length-1].off)}</b> (${dur(load)} of load in all${st.slot !== 'mix' && st.src==='random' ? ', ' + dur(+st.slot) + ' each' : ''}), then WLC off until the cycle ends at <b>${fmt(start + len)}</b>${st.same === '0' ? ': a different pattern on each device' : ': the same times on every device'}.`;
+  $('sentence').innerHTML = words + (st.picked.has('00281') ? ` <span class="warn">00281 has no battery (off the lab list since 13 Nov).</span>` : '');
+  $('go').textContent = `Schedule ${n} switches`;
+  $('noteTxt').innerHTML = `Market Scenario, ${st.src === 'sheet' ? 'from the lab\'s sheet restaurant_random_log_seed20261019' : 'random pattern, seed ' + $('seed').value}. WLC on: ${p.map(q => fmt(start+q.on) + '–' + fmt(start+q.off)).join(', ')}. ${dur(load)} of load; no load after ${fmt(start + p[p.length-1].off)}. Devices: ${devs.join(', ')}. By Tariq.`;
+  $('tileV').textContent = `0 / ${devs.length}`;
+}
+
+function seg(id, key) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); st[key] = b.dataset.v;
+  if (key === 'src' && st.v !== b.dataset.v && b.dataset.v === 'sheet') { $('start').value = '10:00'; $('len').value = 18; st.picked = new Set(SHEET_DEVS); drawDevs(); }
+  render(); }); }
+seg('src', 'src'); seg('slot', 'slot'); seg('same', 'same');
+function drawDevs() { $('devs').innerHTML = BENCH.map(s => `<label class="${['00485','00281'].includes(s) ? 'dim' : ''}" title="${s==='00485'?'silent since 15 Dec':s==='00281'?'no battery':''}"><input type="checkbox" value="${s}" ${st.picked.has(s) ? 'checked' : ''}>${s}</label>`).join(''); }
+$('devs').addEventListener('change', e => { e.target.checked ? st.picked.add(e.target.value) : st.picked.delete(e.target.value); render(); });
+$('all').onclick = () => { st.picked = new Set(BENCH.filter(s => s !== '00485' && s !== '00281')); drawDevs(); render(); };
+$('none').onclick = () => { st.picked = new Set(); drawDevs(); render(); };
+['start','len','loadH','gap','until','seed'].forEach(id => $(id).addEventListener('input', render));
+$('shuffle').onclick = () => { $('seed').value = String(Math.floor(Math.random() * 1e8)); render(); };
+
+let timer = null;
+function showChip(doneN) { const p = st.plan, start = toMin($('start').value), left = p.length - doneN;
+  const next = p[doneN]; const devN = st.picked.size;
+  $('chips').innerHTML = left > 0 ? `<span class="chip" title="${p.map((q,i)=>(i<doneN?'✓ ':'· ')+fmt(start+q.on)+'–'+fmt(start+q.off)).join('\n')}">⟳ Random pattern · next WLC on ${fmt(start + next.on)} · ${left} of ${p.length} left <button id="x" title="Cancel the rest, leave WLC off">×</button></span>` : `<span class="pill off">Random pattern done · ${p.length} of ${p.length} loads · WLC off</span>`;
+  $('tileAuto').textContent = left > 0 ? `⟳ Random pattern · next WLC on ${fmt(start + next.on)} (${left} left)` : 'Random pattern finished';
+  const x = $('x'); if (x) x.onclick = () => { clearInterval(timer); $('chips').innerHTML = '<span class="pill off">Cancelled · WLC left off</span>'; $('tileAuto').textContent = 'Nothing scheduled'; };
+  $('tbl').querySelectorAll('tbody tr').forEach((tr, i) => tr.querySelectorAll('td').forEach(td => td.classList.toggle('done', i < doneN)));
+}
+$('go').onclick = () => { clearInterval(timer); showChip(0); $('go').textContent = '✓ Scheduled (mock)'; };
+$('sim').onclick = () => { clearInterval(timer); let i = 0, on = false; showChip(0);
+  timer = setInterval(() => { on = !on; $('tileV').textContent = `${on ? st.picked.size : 0} / ${st.picked.size}`;
+    if (!on) { i++; showChip(i); if (i >= st.plan.length) clearInterval(timer); } }, 600); };
+
+drawDevs(); render();
+</script>
+</body>
+</html>

@@ -22,6 +22,9 @@ import { padLoad, padMisplaced } from '../src/lib/pad.js'
 import { loadPart, getSnapshot } from '../src/lib/fleet.js'
 import { runStartOf, drainSplit, rechargedSince } from '../src/lib/window.js'
 import { takeOutReasons } from '../src/lib/plan.js'
+import { randomPattern, parseSheet, steps as patternSteps, clockMin, patternNote, loadOf } from '../src/lib/wlcPattern.js'
+import { readXlsx, readCsv } from '../src/lib/xlsx.js'
+import zlib from 'node:zlib'
 import RangePicker from '../src/components/RangePicker.jsx'
 import { parseReport, roomSummary, roomStats } from '../src/lib/room.js'
 import { mergePhone, cleanPhone, phoneDevices, phoneHours, pendingOuts, phoneStart, readingAt, readT7s, padAt, onPadAt, pendingNote, iphoneEnd } from '../src/lib/phoneLog.js'
@@ -543,6 +546,56 @@ const mdmCases = []
     want(phoneStart(db, d) === 1793253000000 && !db.starts.bad, 'start by hand')
     db = mergePhone(db, cleanPhone({ starts: { [d]: { at: null, mod: 8 } } }))
     want(phoneStart(db, d) === null, 'start back to auto')
+  })
+  // WLC pattern (Today → WLC → Pattern…; the user, 17 Dec 2026, the lab's sheet restaurant_random_log_seed20261019)
+  check('WLC pattern: random loads fit, repeat by seed, and the lab sheet reads as its 12 loads', () => {
+    const o = { untilMin: 690, loadMin: 180, each: 15, gapMin: 30 }
+    const a = randomPattern({ ...o, seed: 7 }), b = randomPattern({ ...o, seed: 7 }), c = randomPattern({ ...o, seed: 8 })
+    want(JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(a) !== JSON.stringify(c), 'same seed = same pattern, another seed differs')
+    want(a.length === 12 && loadOf(a) === 180 && a[0].on === 0, `12 loads of 15 min, 3 h, first at the start: ${JSON.stringify(a)}`)
+    want(a.every((q, i) => q.off <= 690 && q.on % 15 === 0 && (!i || q.on - a[i - 1].off >= 30)), 'inside the window, on the 15-min grid, 30 min apart')
+    const m = randomPattern({ ...o, each: 'mix', seed: 3 })
+    want(loadOf(m) === 180 && m.every(q => [15, 30, 45].includes(q.off - q.on)), 'mixed 15–45 min loads, 3 h in all')
+    want(randomPattern({ ...o, untilMin: 60 }) === null, 'does not fit -> null')
+    want(clockMin('10:00 AM') === 600 && clockMin('12:15 AM') === 15 && clockMin('4:00 PM') === 960 && clockMin('22:15') === 1335 && clockMin(0.5) === 720, 'clock times')
+    // the sheet's shape: two devices, 15-min rows from 10:00 PM past midnight to 1:00 AM
+    const hd = ['Test Type', 'Serial No', 'Clock Time', 'Load Type']
+    const times = ['10:00 PM', '10:15 PM', '10:30 PM', '10:45 PM', '11:00 PM', '11:15 PM', '11:30 PM', '11:45 PM', '12:00 AM', '12:15 AM', '12:30 AM', '12:45 AM', '1:00 AM']
+    const load = [1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0]
+    const rows = [hd, ...['AT070AABU00089', 'AT070AABU00429'].flatMap(sn => times.map((t, i) => ['RC', sn, t, load[i] ? '5W WLC Tester' : 'No Load']))]
+    const p = parseSheet(rows)
+    want(!p.error && p.serials.length === 2 && p.same && p.startMin === 1320 && p.slotMin === 15 && p.lenMin === 180, `sheet: ${JSON.stringify({ ...p, patterns: 0 })}`)
+    want(JSON.stringify(p.patterns.AT070AABU00089) === JSON.stringify([{ on: 0, off: 15 }, { on: 45, off: 75 }, { on: 135, off: 150 }]), `back-to-back load rows merge, past midnight: ${JSON.stringify(p.patterns.AT070AABU00089)}`)
+    want(parseSheet([['a', 'b'], [1, 2]]).error, 'missing columns -> error')
+    // steps: devices switched at one moment share a job; an off comes before an on at the same moment
+    const st = patternSteps({ A: [{ on: 0, off: 15 }], B: [{ on: 15, off: 30 }] }, 1000)
+    want(st.length === 4 && st[1].action === 'wlc_off' && st[1].serials[0] === 'A' && st[2].action === 'wlc_on' && st[2].serials[0] === 'B' && st[1].at === 1000 + 15 * 60e3, JSON.stringify(st))
+    const all = patternSteps({ A: a, B: a }, 0)
+    want(all.length === 24 && all.every(x => x.serials.length === 2), 'one pattern on two devices = 24 jobs of 2')
+    const note = patternNote({ source: 'random, seed 7', patterns: { AT070AABU00089: a }, startMin: 600, lenMin: 1080, by: 'Tariq' })
+    want(note.includes('10:00–10:15') && note.includes('Cycle 10:00 → 04:00') && note.includes('3 h in all') && note.includes('00089'), note)
+    // CSV with quotes
+    const csv = readCsv('Serial No,Clock Time,Load Type\r\n"AT070AABU00089","10:00 AM","5W, WLC Tester"\r\n')
+    want(csv.length === 2 && csv[1][2] === '5W, WLC Tester', JSON.stringify(csv))
+  })
+  await checkAsync('WLC pattern: an .xlsx (deflated, shared strings) is read', async () => {
+    const enc = s => Buffer.from(s, 'utf8')
+    const files = {
+      'xl/workbook.xml': enc('<workbook><sheets><sheet name="Data log" sheetId="1" r:id="rId4"/></sheets></workbook>'),
+      'xl/_rels/workbook.xml.rels': enc('<Relationships><Relationship Id="rId4" Type="x" Target="worksheets/sheet1.xml"/></Relationships>'),
+      'xl/sharedStrings.xml': enc('<sst><si><t>Serial No</t></si><si><t>Clock Time</t></si><si><t>Load Type</t></si><si><t>AT070AABU00089</t></si><si><t>10:00 AM</t></si><si><r><t>5W WLC</t></r><r><t xml:space="preserve"> Tester</t></r></si></sst>'),
+      'xl/worksheets/sheet1.xml': enc('<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="D1" t="s"><v>2</v></c></row><row r="2"><c r="A2" t="s"><v>3</v></c><c r="B2" t="s"><v>4</v></c><c r="C2"><v>84</v></c><c r="D2" t="s"><v>5</v></c></row></sheetData></worksheet>'),
+    }
+    const local = [], central = []; let off = 0
+    for (const [name, raw] of Object.entries(files)) {
+      const data = zlib.deflateRawSync(raw), n = Buffer.from(name)
+      const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(8, 8); h.writeUInt32LE(data.length, 18); h.writeUInt32LE(raw.length, 22); h.writeUInt16LE(n.length, 26)
+      const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(8, 10); c.writeUInt32LE(data.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(off, 42)
+      local.push(h, n, data); central.push(c, n); off += 30 + n.length + data.length
+    }
+    const cd = Buffer.concat(central), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(central.length / 2, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16)
+    const rows = await readXlsx(Buffer.concat([...local, cd, e]))
+    want(JSON.stringify(rows) === JSON.stringify([['Serial No', 'Clock Time', '', 'Load Type'], ['AT070AABU00089', '10:00 AM', 84, '5W WLC Tester']]), JSON.stringify(rows))
   })
   check('room sensor: reports parsed, summary since the cycle start, stale after 10 min', () => {
     const now = Date.UTC(2026, 10, 2, 12), M = 60e3

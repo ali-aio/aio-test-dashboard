@@ -20,7 +20,12 @@ export function useAutomations() {
   const t = s.toggle
   if (t) wlc.push(t.hold ? `WLC ${t.endState ? 'off' : 'on'} until ${hm(t.endAt)}` : `toggling every ${every(t.everyMin)}${t.endAt ? ` until ${hm(t.endAt)}` : ''}`)
   for (const r of s.rules) wlc.push(`WLC ${r.enabled ? 'on' : 'off'} at ≤${r.pct}%`)
+  // a WLC pattern (WlcPattern.jsx) is many jobs: one line for it, its next step and how many are left
+  const pat = new Map()
+  for (const j of s.jobs) if (j.pattern) { const x = pat.get(j.pattern.id); if (!x || j.at < x.next.at) pat.set(j.pattern.id, { next: j, left: (x?.left || 0) + 1 }); else x.left++ }
+  for (const { next, left } of pat.values()) wlc.push(`pattern · next WLC ${next.action === 'wlc_on' ? 'on' : 'off'} ${hm(next.at)} (${left} left)`)
   for (const j of s.jobs) {
+    if (j.pattern) continue
     const when = (j.daily ? `daily ${hm(j.at)}` : hm(j.at)) + (j.durationMin ? ` for ${every(j.durationMin)}` : '') + (j.endOf ? ' (end)' : '')
     if (j.action.startsWith('wlc_')) wlc.push(`WLC ${j.action === 'wlc_on' ? 'on' : 'off'} ${when}`)
     else app.push(`${j.action === 'open' ? 'open' : 'close'} ${when}`)

@@ -4,6 +4,7 @@ import { poll } from '../lib/fleet.js'
 import { useKeepOnScreen } from './Primitives.jsx'
 import { ask } from './ask.js'
 import ActionPlanner, { fmtLen } from './ActionPlanner.jsx'
+import WlcPattern, { patternState } from './WlcPattern.jsx'
 
 // Wireless charging on a lab T7's pad on / off, from Today's "WLC · load placed" drop-down (the user, 2 Nov 2026).
 // The MDM answers at once ({serial, enabled, connected}); a tablet that isn't connected takes the setting when it
@@ -106,13 +107,20 @@ export function WlcToggleAll({ serials, enabledCount }) {
   const stop = async () => { const j = await wlcToggleJob({ stop: true, by: by() }); if (j.ok) setJob(j) }
   // WLC on / off at a time, once or every day (server/appSchedule.mjs, shared with the Ads card's schedule)
   const [jobs, setJobs] = useState([])
+  const [pats, setPats] = useState([])         // WLC patterns (WlcPattern.jsx), each many jobs
+  const [patForm, setPatForm] = useState(false)
   useEffect(() => {
     let live = true
-    const load = () => appScheduleJobs().then(j => { if (live && j.ok) setJobs((j.jobs || []).filter(x => x.action.startsWith('wlc_'))) }).catch(() => {})
+    const load = () => appScheduleJobs().then(j => { if (live && j.ok) { setJobs((j.jobs || []).filter(x => x.action.startsWith('wlc_'))); setPats(j.patterns || []) } }).catch(() => {})
     load(); const t = setInterval(load, 30e3)
     return () => { live = false; clearInterval(t) }
   }, [])
-  const keepWlc = j => (j.jobs || []).filter(x => x.action.startsWith('wlc_'))
+  const keepWlc = j => { if (j.patterns) setPats(j.patterns); return (j.jobs || []).filter(x => x.action.startsWith('wlc_')) }
+  // a pattern: × cancels every step still to come and turns WLC off on its devices now, so none is left mid-load
+  const dropPattern = async (pt, st) => {
+    if (!await ask(`Cancel "${pt.name}"? Its ${st.left} switch${st.left === 1 ? '' : 'es'} still to come are dropped and WLC is turned OFF on its ${pt.devices?.length || ''} devices now.`)) return
+    const j = await appScheduleJobs({ removePattern: pt.id, then: 'wlc_off' }); if (j.ok) { setJobs(keepWlc(j)); refreshSoon() } else alert(`Couldn't cancel: ${j.error || j.http}`)
+  }
   const plan = async ({ action, at, daily, durationMin, sentence }) => {
     if (!await ask(`${sentence} It runs on the lab laptop${daily ? ', every day until you remove it' : ''}.`)) return
     const j = await appScheduleJobs({ action, at, daily, durationMin, serials, by: by() })
@@ -150,7 +158,11 @@ export function WlcToggleAll({ serials, enabledCount }) {
   const ruleChips = rules.map(r => { const f = Object.entries(r.fired || {})
     return <span key={r.id} className="app-job" title={`${r.serials.length} devices · set by ${r.by || '—'}${f.length ? ` · switched: ${f.map(([sn, x]) => `${sn.slice(-5)} at ${x.pct}% ${new Date(x.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`).join(', ')}` : ' · none reached it yet'}`}>
       {ruleText(r)}{f.length ? ` · ${f.length}` : ''}<button type="button" aria-label={`Remove ${ruleText(r)}`} onClick={() => dropRule(r)}>×</button></span> })
-  const chips = jobs.map(j => (
+  const patChips = pats.map(pt => ({ pt, st: patternState(pt, jobs) })).filter(x => x.st.running).map(({ pt, st }) => (
+    <span key={pt.id} className="app-job" title={`${pt.name} · ${pt.devices?.length || 0} devices · set by ${pt.by || '—'} · ${pt.done || 0} of ${pt.steps} switches done${pt.last ? ` · last: WLC ${pt.last.action === 'wlc_on' ? 'on' : 'off'} on ${pt.last.ok} of ${pt.last.total} at ${new Date(pt.last.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}${pt.failed?.length ? `\nFailed:\n${pt.failed.slice(-8).join('\n')}` : ''}`}>
+      ⟳ Pattern · next WLC {st.next.action === 'wlc_on' ? 'on' : 'off'} {clock(st.next.at)} · {st.left} of {pt.steps} left{pt.failed?.length ? ` · ${pt.failed.length} failed` : ''}
+      <button type="button" aria-label={`Cancel ${pt.name}`} onClick={() => dropPattern(pt, st)}>×</button></span>))
+  const chips = jobs.filter(j => !j.pattern).map(j => (
     <span key={j.id} className="app-job" title={`${j.serials.length} devices · set by ${j.by || '—'}${j.last ? ` · last: ${j.last.ok} of ${j.last.total} at ${new Date(j.last.at).toLocaleString()}` : ''}`}>
       {wlcJobText(j)}<button type="button" aria-label={`Remove ${wlcJobText(j)}`} onClick={() => dropJob(j)}>×</button></span>))
   const result = prog && !busy ? `WLC ${prog.to ? 'on' : 'off'}: ${prog.total - prog.failed.length} of ${prog.total}${prog.failed.length ? ` · ${prog.failed.length} failed` : ''}${prog.waiting?.length ? ` · ${prog.waiting.length} not connected` : ''}` : null
@@ -177,7 +189,7 @@ export function WlcToggleAll({ serials, enabledCount }) {
   return (
     <span className="app-all" onClick={e => e.stopPropagation()}>
       {result && <span className={`hint${prog.failed.length || prog.waiting?.length ? ' app-all-bad' : ''}`} title={[...prog.failed, ...(prog.waiting?.length ? [`Not connected to the MDM right now (they switch when they reconnect): ${prog.waiting.join(', ')}`] : [])].join('\n') || undefined}>{result}</span>}
-      {chips}{ruleChips}
+      {patChips}{chips}{ruleChips}
       {busy && <span className="hint"><span className="spin" style={{ width: 10, height: 10 }} /> {prog.done} / {prog.total}…</span>}
       {/* one form: on / off · now or at a time · for how long · once or every day (the user, 5 Nov 2026) */}
       <span className="wlc-menu-wrap">
@@ -188,6 +200,9 @@ export function WlcToggleAll({ serials, enabledCount }) {
           onPlan={plan}
           extra={<BatteryRow n={serials.length} onSet={pct => addRule(false, pct, true)} />} />}
       </span>
+      {/* WLC on / off at set times over a whole cycle, random or from the lab's sheet (the user, 17 Dec 2026) */}
+      <button type="button" className="btn btn-sm" disabled={busy} onClick={() => { setHold(null); setMenu(false); setPatForm(true) }} title="WLC on and off at random times (or the lab's sheet) over a whole cycle">Pattern…</button>
+      {patForm && <WlcPattern defaultSerials={serials} onClose={() => setPatForm(false)} onDone={j => { setJobs(keepWlc(j)); refreshSoon() }} />}
       <span className="wlc-menu-wrap">
         <button type="button" className="btn btn-sm" disabled={busy} aria-expanded={menu} onClick={() => { setHold(null); setMenu(m => !m) }}>Toggle ▾</button>
         {menu && (

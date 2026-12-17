@@ -354,6 +354,21 @@ http.createServer(async (req, res) => {
         if (req.method !== 'POST') return json(req, res, 405, { error: 'GET or POST' });
         let body = {}; try { body = await readPhoneBody(req); } catch (e) { return json(req, res, 400, { error: e.message }); }
         if (body.remove) return json(req, res, 200, appSchedule.remove(String(body.remove)));
+        // a WLC on / off pattern (Today → WLC → Random pattern; the user, 17 Dec 2026): { pattern: { name, endAt, note },
+        // steps: [{ action: wlc_on|wlc_off, at, serials }], by }; { removePattern: id, then: 'wlc_off' } cancels the rest
+        if (body.removePattern) return json(req, res, 200, appSchedule.removePattern(String(body.removePattern), ['wlc_on', 'wlc_off'].includes(body.then) ? body.then : null));
+        if (body.pattern) {
+          const steps = (Array.isArray(body.steps) ? body.steps : []).map(st => ({ action: st?.action, at: +st?.at,
+            serials: [...new Set((Array.isArray(st?.serials) ? st.serials : []).filter(sn => typeof sn === 'string' && keepDevice({ serial_number: sn })))] }));
+          if (!steps.length || steps.length > 400) return json(req, res, 400, { error: 'a pattern needs 1 – 400 steps' });
+          if (steps.some(st => !['wlc_on', 'wlc_off'].includes(st.action))) return json(req, res, 400, { error: 'a pattern step is wlc_on or wlc_off' });
+          if (steps.some(st => !st.serials.length)) return json(req, res, 400, { error: 'every step needs lab devices' });
+          if (steps.some(st => !(Number.isFinite(st.at) && st.at > Date.now() - 5 * 60e3 && st.at - Date.now() < 48 * 3600e3))) return json(req, res, 400, { error: 'every step must be within the next 48 h' });
+          if (!CFG.key) return json(req, res, 503, { error: 'no API key configured on the server' });
+          const endAt = +body.pattern.endAt;
+          return json(req, res, 200, appSchedule.addPattern({ name: String(body.pattern.name || 'WLC pattern').slice(0, 120), note: body.pattern.note ? String(body.pattern.note).slice(0, 4000) : null,
+            endAt: Number.isFinite(endAt) ? endAt : null, by: String(body.by || '').slice(0, 60), steps: steps.sort((a, b) => a.at - b.at || (a.action === 'wlc_off' ? -1 : 1)) }));
+        }
         const serials = (Array.isArray(body.serials) ? body.serials : []).filter(sn => typeof sn === 'string' && keepDevice({ serial_number: sn }));
         const at = +body.at;
         if (!serials.length) return json(req, res, 400, { error: 'no lab devices given' });

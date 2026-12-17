@@ -16,4 +16,4 @@ export const CHARGING_TEST_TYPES = new Set(['Charging Cycle', FIELD_CHARGING]);
 // MDM reports only the T7's own battery, so those figures stay unavailable here.
 export const LOAD_TEST_TYPES = new Set(['WLC on Phone', 'WLC + Discharge on Ads', 'Restaurant Case']);
 // Tests whose Drain by hour is split into WLC active / WLC inactive
-export const WLC_BAR_TESTS = new Set(['Restaurant Case', 'Market Scenario']);
+export const WLC_BAR_TESTS = new Set(['Restaurant Case', 'Restaurant Scenario']);

@@ -116,7 +116,7 @@ export const loadOf = list => list.reduce((a, x) => a + x.off - x.on, 0);
 export const spansText = (list, startMin) => list.map(x => `${hm(startMin + x.on)}–${hm(startMin + x.off)}`).join(', ');
 export { hm as clockText };
 
-/** The cycle note for the Market Scenario entry: where the pattern came from, the times, the load, the devices. */
+/** The cycle note for the Restaurant Scenario entry: where the pattern came from, the times, the load, the devices. */
 export function patternNote({ source, patterns, startMin, lenMin, by }) {
   const keys = Object.keys(patterns), first = patterns[keys[0]] || [];
   const same = keys.every(k => JSON.stringify(patterns[k]) === JSON.stringify(first));

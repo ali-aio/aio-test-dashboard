@@ -12,7 +12,7 @@ import { ask } from './ask.js'
 // restaurant_random_log_seed20261019: "add such a step in the dashboard so the user can pick random times for WLC on and
 // off"). Draw a random pattern (start, cycle length, total load, each load, gap, "loads only until", seed) or read the
 // lab's sheet; preview it; Schedule sends every step to the lab laptop as one pattern (server/appSchedule.mjs), which
-// switches WLC on the ticked devices at those times with every browser closed. Optionally records a Market Scenario
+// switches WLC on the ticked devices at those times with every browser closed. Optionally records a Restaurant Scenario
 // plan entry with the pattern as its note (Auto never renames it) and a note on each device.
 const H = 3600e3
 const short = sn => sn.replace(/^AT070AABU/, '')
@@ -114,7 +114,7 @@ export default function WlcPattern({ defaultSerials = [], onClose, onDone }) {
     if (!ready) return
     const end = t0 + lenMin * 60e3
     const summary = `Switch WLC on and off ${switches} times on ${keys.length} device${keys.length === 1 ? '' : 's'} (${source}), from ${when(jobSteps[0].at)} to ${when(jobSteps[jobSteps.length - 1].at)}; the cycle ends ${when(end)}.`
-      + (record ? ' A Market Scenario plan entry and a note on each device are written too.' : '') + ' It runs on the lab laptop.'
+      + (record ? ' A Restaurant Scenario plan entry and a note on each device are written too.' : '') + ' It runs on the lab laptop.'
     if (!await ask(summary)) return
     setBusy(true); setErr(null)
     try { localStorage.setItem('declaredBy', who.trim()) } catch (e) {}
@@ -127,7 +127,7 @@ export default function WlcPattern({ defaultSerials = [], onClose, onDone }) {
         const hhmm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
         saveDecls(GROUP, [...decls, newDecl(decls, { testType: 'market', from, to: from, startTime: hhmm(t0), endTime: hhmm(end), spanDays: daysBetween(from, endKey),
           fromLast: false, repeat: 'none', group: { kind: 'serials', serials: keys }, by: who.trim(), note, keepTest: true, wlcPattern: r.id })])
-        const text = `Market Scenario from ${when(t0)} to ${when(end)}: WLC switched by a pattern (${source}). WLC on ${allSame ? '' : 'for this device '}at the times in the cycle's note.`
+        const text = `Restaurant Scenario from ${when(t0)} to ${when(end)}: WLC switched by a pattern (${source}). WLC on ${allSame ? '' : 'for this device '}at the times in the cycle's note.`
         await Promise.all(keys.map(sn => deviceNotes(sn, { text: allSame ? text : `${text} This device: ${patterns[sn].map(q => `${clockText(startMin + q.on)}–${clockText(startMin + q.off)}`).join(', ')}.`, by: who.trim() }).catch(() => null)))
       }
       onDone?.(r); onClose()
@@ -209,7 +209,7 @@ export default function WlcPattern({ defaultSerials = [], onClose, onDone }) {
 
           <section>
             <label className="wp-check"><input type="checkbox" checked={record} onChange={e => setRecord(e.target.checked)} />
-              <span>Add a <b>Market Scenario</b> plan entry with this pattern as its note, and a note on each device</span></label>
+              <span>Add a <b>Restaurant Scenario</b> plan entry with this pattern as its note, and a note on each device</span></label>
             <div className="help">So the cycle is named before it starts (Auto won't call it a Restaurant Case) and stays out of Restaurant Case's averages.</div>
             {record && <label className="wp-in" style={{ marginTop: 6 }}>Your name <input className="input" value={who} onChange={e => setWho(e.target.value.slice(0, 60))} style={{ width: 160 }} /></label>}
           </section>

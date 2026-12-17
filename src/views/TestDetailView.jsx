@@ -117,7 +117,7 @@ export default function TestDetailView({ cycles: allCycles, testType, allSerials
   const fixedH = TEST_TYPES.find((t) => t.name === testType)?.hours || null
   const shortLimit = fixedH ? `${Math.floor(fixedH - FULL_CYCLE_MARGIN_H)}h ${Math.round(((fixedH - FULL_CYCLE_MARGIN_H) % 1) * 60)}m` : null // "13h 30m"
   const isCharging = testType === 'Charging Cycle' || testType === FIELD_CHARGING
-  const isRestaurant = WLC_BAR_TESTS.has(testType) // Restaurant Case and Market Scenario: drain split by WLC active / inactive
+  const isRestaurant = WLC_BAR_TESTS.has(testType) // Restaurant Case and Restaurant Scenario: drain split by WLC active / inactive
   // The "Cycle time by build / pad state" strip (only Idle Cycle, Old cycles and Field Charging
   // still had it) is gone (the lab, Oct 2026): the battery chart and Drain by hour share one row
   const showSecondaryChart = false
@@ -317,7 +317,7 @@ export default function TestDetailView({ cycles: allCycles, testType, allSerials
     .sort((a, b) => b.start - a.start)
   // Reproducing Boot Loop: the lab's reboot count per device, typed on Today (the user, 12 Nov 2026: "the reboot column in yesterday's devices")
   const isSpan = !!TEST_TYPES.find(t => t.name === testType)?.span
-  const showPad = !isCharging && (isLoadTest || isField || ['WLC on Load', 'Discharge on Load only', 'Market Scenario'].includes(testType))
+  const showPad = !isCharging && (isLoadTest || isField || ['WLC on Load', 'Discharge on Load only', 'Restaurant Scenario'].includes(testType))
   const padOf = (c) => (showPad ? padSplit(hours?.[c.serial]?.h, c.start, c.end) : null)
   // Export: the table as shown (Overview), or every device's cycles hour by hour (Per hour)
   const [exportOpen, setExportOpen] = useState(false)

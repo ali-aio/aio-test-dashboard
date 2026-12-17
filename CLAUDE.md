@@ -226,7 +226,7 @@ Firmware client at no venue); anything else answers 404. Every control call is i
   | Restaurant Case (RC) | A load on the pad for 3 h; the cycle runs 14 h. |
   | Discharge on Load only (LO) | Only a load on the pad, no ads, until the T7 powers off (0 %). |
   | Idle Cycle (IC) | On, off the charger, nothing running (no load, no test) until it powers off (~1 %/h). **Set by hand** for the devices it applies to (first: 00606, 00485 from 16 Oct 2026); never guessed by Auto, exempt from the 2 %/h floor, and not the bench's test on Today / alerts / Auto (`benchDecls`). |
-  | Market Scenario (MS) | WLC switched on and off at set times, the same for every device in the cycle, to see how a device behaves in the market. **Set by hand** (the pattern in the cycle note); never guessed or replaced by Auto, no set cycle or load time, so the pattern never counts as leaving the cycle. |
+  | Restaurant Scenario (RS, was Market Scenario until 17 Dec 2026; id `market`) | WLC switched on and off at set times, the same for every device in the cycle, to see how a device behaves in a restaurant. **Set by hand** (the pattern in the cycle note); never guessed or replaced by Auto, no set cycle or load time, so the pattern never counts as leaving the cycle. |
   | Reproducing Boot Loop (BL) | Charged to 3-4 %, then discharged, again and again. **Set by hand**; each device is one run over the entry's time (see Firmware tests). |
 - **Auto Cycle plan** (`src/lib/autoPlan.js`, tested; `server/autoplan.mjs`, run at the end of every sweep): the lab no
   longer has to enter each day. The server reads each bench's test from the readings and writes it into the shared plan
@@ -768,7 +768,9 @@ when a request changes a rule here, edit the line (don't add a contradicting one
 - OS is **Android 15** for every cycle since 25 Sep (the MDM reports none); the OS tile counts devices, "Since 25 Sep".
 - No ageing seen up to ~100 cycles (load drain flat at ~11.5 %/h; the 12 / 11 / 12 / 11 pattern between age bands is noise).
 
-### Market Scenario
+### Restaurant Scenario (was Market Scenario)
+- **Renamed Market Scenario → Restaurant Scenario** (the user, 17 Dec 2026); the id stays `market`, so every plan keeps its test. Device notes
+  written before then still say "Market Scenario" (they are the record, left as written).
 - **WLC pattern** (the user, 17 Dec 2026, from the lab's sheet `restaurant_random_log_seed20261019.xlsx`: a 5W WLC tester on 14 pads, load on
   for single 15-min slots at random times, 3 h in all, 10:00 → 21:30, none until 04:00): Today → **WLC** drop-down → **Pattern…**
   (`WlcPattern.jsx`, logic in `src/lib/wlcPattern.js`, tested; mockup `wlc-random-demo.html`). **Pattern from: Random | The lab's sheet**, with what
@@ -781,7 +783,7 @@ when a request changes a rule here, edit the line (don't add a contradicting one
   (`addPattern` in `server/appSchedule.mjs`, `POST /api/app-schedule { pattern, steps, by }`: one-off wlc_on / wlc_off jobs, devices switched at
   one moment in one job); a chip "⟳ Pattern · next WLC on 12:30 · 9 of 24 left ×" in the WLC header, **× cancels the rest and turns WLC off** on
   its devices (`removePattern`, `then: 'wlc_off'`). A start up to 1 h ago runs from now (loads over are skipped, one under way starts at once).
-  Ticked by default: a **Market Scenario** hand entry (`keepTest`, the pattern as its note, `wlcPattern` = the pattern id) and a note on each device.
+  Ticked by default: a **Restaurant Scenario** hand entry (`keepTest`, the pattern as its note, `wlcPattern` = the pattern id) and a note on each device.
 - **The lab's what-if runs are their own test** (the user, 9 Nov 2026), `market` in `TEST_TYPES`, kept out of Restaurant Case's averages: the user gives the WLC on / off times (from a sheet or in chat), the same for every device in the cycle, run once, no battery trigger for now (several days and battery rules may come later). Each step is a one-off `wlc_on` / `wlc_off` job in `server/appSchedule.mjs`, and the cycle needs a hand entry in the plan **before it starts**, or Auto names the bench first. Its Drain by hour has WLC active / inactive bars (`WLC_BAR_TESTS`), an hour counting as active when a load was on for at least half of it.
 
 ### Auto plan

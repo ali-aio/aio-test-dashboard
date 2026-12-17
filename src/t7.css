@@ -1800,7 +1800,7 @@ button.stat.is-open .stat-chevron {
   --tt-5: var(--series-5); --tt-6: var(--series-6); --tt-7: var(--series-7); --tt-8: var(--series-8);
   --tt-9: var(--text-muted); /* Idle Cycle */
   --tt-11: var(--series-2); /* Reproducing Boot Loop: shares a colour with WLC on Phone; its chip carries the code */
-  --tt-10: var(--series-6); /* Market Scenario: shares green with Burn-in, the test run least; its chip carries the code */
+  --tt-10: var(--series-6); /* Restaurant Scenario (was Market Scenario): shares green with Burn-in, the test run least; its chip carries the code */
 }
 
 /* Status pills: a tag plus a reserved status colour and a glyph, never colour

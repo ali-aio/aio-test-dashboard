@@ -55,8 +55,8 @@ export const TEST_TYPES = [
     about: 'The T7 on and off the charger with nothing running (no load, no test), until it powers off. Set by hand for the devices it applies to.' },
   // the lab's what-if runs (the user, 9 Nov 2026): WLC switched on and off at set times, the same for every device in the cycle.
   // Set by hand, never guessed by Auto; no `hours` / `loadHours`, because the on / off pattern is the point of the test.
-  { id: 'market',     code: 'MS', name: 'Market Scenario',        expect: 'discharge',
-    about: 'WLC switched on and off at set times, the same for every device, to see how a device behaves in the market. Set by hand; put the pattern in the cycle note.' },
+  { id: 'market',     code: 'RS', name: 'Restaurant Scenario',       expect: 'discharge', // was Market Scenario (MS) until 17 Dec 2026; the id stays 'market' so old plans keep their test
+    about: 'WLC switched on and off at set times, the same for every device, to see how a device behaves in a restaurant. Set by hand; put the pattern in the cycle note.' },
   // the boot loop hunt (the user, 10 Nov 2026): charged to 3-4 %, discharged, again and again. No run ever starts full, so `span`:
   // each device counts as one run over the cycle's time (spanRun in curves.js). Set by hand, never guessed by Auto.
   { id: 'boot_loop',  code: 'BL', name: 'Reproducing Boot Loop',  expect: 'discharge', span: true,

@@ -950,7 +950,7 @@ not known yet"** → most devices on charge, **Charging Cycle** → a cycle that
   AIO-Office and UniFi - HW Team** (the user, 18 Nov 2026: the laptop had moved to UniFi on its own and nothing arrived for 6 days;
   the two networks can't reach each other): `WIFI_*` and `WIFI2_*` in `secrets.h`, after 3 failed posts in a row (or a network it
   can't join) it switches (`nextNet`), keeping its readings meanwhile; the laptop found by mDNS (`test-team-IdeaPad-3-15ITL6.local`),
-  else that network's address (10.32.2.135 / 192.168.201.27). First switch seen 18 Nov 11:47 → 11:50, no gap. **AIO-Guest** added as a third network (`WIFI3_*`, the user, 17 Dec 2026; no fallback address, mDNS only), tried in turn after the other two. The password is only in the gitignored `secrets.h` (and the
+  else that network's address (10.32.2.135 / 192.168.201.27). First switch seen 18 Nov 11:47 → 11:50, no gap. **"AIO - Guest"** (spaces around the dash, as the network spells it; first written "AIO-Guest", which joins nothing) added as a third network (`WIFI3_*`, the user, 17 Dec 2026; fallback address 192.168.3.105, the laptop's DHCP address there that day), tried in turn after the other two. **The lab laptop and the three iPhones are on "AIO - Guest" for now** (the user, 17 Dec 2026); the guest network lets them reach each other. The password is only in the gitignored `secrets.h` (and the
   gitignored `build/`). `/api/room` carries `wifi: {lastAt, ip}` (since the server started); the server drops a reading within
   20 s of the previous one, so USB + Wi-Fi at once never doubles. Until 12 Nov it was **plugged into the lab laptop's USB**: it prints
   `ROOM {"sensor","t","rh"}` on both USB-C ports, and `server/roomSerial.mjs` runs `server/room-serial.py` (stdlib Python; finds
@@ -999,7 +999,7 @@ not known yet"** → most devices on charge, **Charging Cycle** → a cycle that
   A T7 whose iPhone was read twice in the cycle joins the card by itself (× still takes it off); under its serial
   "iPhone 77 % ⚡ · 11:42" or red "iPhone not reachable". Setup per phone, once, by cable on the lab laptop: Trust,
   `pymobiledevice3 lockdown pair`, `pymobiledevice3 lockdown wifi-connections on`, then add it to `data/iphones.json`. The
-  phone must be on the **AIO-Office** Wi-Fi (the laptop's) and, after a restart, unlocked once with its passcode before it
+  phone must be on **the laptop's Wi-Fi** (AIO - Guest since 17 Dec 2026; AIO-Office before) with **Private Wi-Fi Address off** for it (a new network gets a new made-up address, and the pairing is tied to the phone's own) and, after a restart, unlocked once with its passcode before it
   answers. **A locked iPhone puts its Wi-Fi to sleep and stops answering** (2 Nov 2026; the user: unlocking each phone now and
   then "isn't the best approach"), so **each phone also sends its own battery**: a Shortcuts *Time of Day* automation per hour
   (Run Immediately; runs while locked) → `GET /api/iphones/report?phone=<key>&pct=<Battery Level>` at

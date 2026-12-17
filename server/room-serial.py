@@ -53,7 +53,8 @@ def main():
         while b'\n' in buf:
             line, buf = buf.split(b'\n', 1)
             s = line.decode('utf8', 'replace').strip()
-            if s.startswith('ROOM ') or s.startswith('SHT30'):
+            # the board's own Wi-Fi log too (which network, laptop reached or not), for the server's journal
+            if s.startswith(('ROOM ', 'SHT30', 'wifi', 'POST')):
                 print(s, flush=True)
         buf = buf[-4096:]
 

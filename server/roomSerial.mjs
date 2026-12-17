@@ -29,6 +29,7 @@ export function createRoomSerial(root, room, { port = null, python = 'python3', 
           const r = room.report(q);
           st.lastLine = Date.now();
           if (!r.ok) log(`bad reading "${line}": ${r.error}`);
+        } else if (line.startsWith('wifi') || line.startsWith('POST')) { st.boardLog = line; log(`board: ${line}`);
         } else if (line.startsWith('SHT30')) { st.error = line; if (line !== lastErr) log(line); lastErr = line; }
       }
     });

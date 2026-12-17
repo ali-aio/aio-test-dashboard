@@ -23,7 +23,7 @@ export async function buildAutoPlan({ root, group, devices, get, plan, now = Dat
     const sn = d.serial_number, rows = [];
     try {
       for (let s = from; s < now; s += CHUNK)
-        rows.push(...await get(`/api/v1/testdata/devices/${encodeURIComponent(sn)}/history?start=${new Date(s).toISOString()}&end=${new Date(Math.min(s + CHUNK, now)).toISOString()}&interval_sec=${IV}`));
+        rows.push(...await get(`/api/v1/devices/${encodeURIComponent(sn)}/history?start=${new Date(s).toISOString()}&end=${new Date(Math.min(s + CHUNK, now)).toISOString()}&interval_sec=${IV}`));
     } catch (e) { log(`auto plan: ${sn}: ${e.message}`); continue; }
     // runs starting in the re-read span are re-detected; older ones are kept as they were
     file.runs[sn] = [...(file.runs[sn] || []).filter(r => r.start < from), ...runsFrom(rows, now).filter(r => r.start >= from)];

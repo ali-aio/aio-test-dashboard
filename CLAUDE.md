@@ -40,10 +40,17 @@ read-only** key (`QA_API_KEY` on the server side) — it cannot reboot, wipe, or
 otherwise command a device, only read telemetry. Get a key from whoever administers
 the MDM; this repo has no way to mint one.
 
-**The team's QA key (use it, don't ask for it again):**
-`27cc4df99dbb73c4b36ab3dc7e156fc91b15094bc4cc65bd35f0a66b9b0f3654`
-It goes in `server/config.json` (gitignored) for the backend sweep, and in Settings in
-the browser. Live MDM, group "Test Cycles".
+**The team's QA key (use it, don't ask for it again)** lives in `server/config.json` (`apiKey`, gitignored) on the lab laptop —
+not written here, as this repo is public. **17 Dec 2026: the key changed** (the user gave a new `mdk_dev_…` key; the old one
+answers 401) and is set there; the browser needs it in Settings only when served without our backend.
+
+**17 Dec 2026: the API moved off `/api/v1/testdata`** (the MDM team; the old paths answer **410 Gone**, though they said they'd
+work until 31 Jan 2027): `testdata/devices` → `/api/v1/devices` (each row is the full device, its check-in in **`latest_extra`**
+instead of `extra`, `product` with `device_class` often empty — `normDevices` in `src/lib/device.js` maps rows back to the old
+shape wherever the list comes in), `testdata/filters` → `/api/v1/devices/filters`, `…/{serial}/history` → `/api/v1/devices/{serial}/history`
+(rows still have `extra`), `testdata/host-app` → `/api/v1/devices/role-app`, `…/{serial}/host-app` → `/api/v1/devices/{serial}/role-app`,
+`…/{serial}/app/open|close`, `/screen`, `/wlc` → `/api/v1/devices/{serial}/…`, `testdata/commands/{id}` → `/api/v1/commands/{id}`
+(plus `command`, `deliveries`). The sections below still name the old `testdata` paths; read them with this mapping.
 
 Every endpoint is scoped to **firmware-client devices only** (T7/Kiosk — the
 `agent_kind=firmware` fleet), not DPC-agent devices, and CORS is wide open (`*`).

@@ -1,6 +1,15 @@
 // Device state read off the latest /testdata/devices snapshot. Plain JS, no React.
 import { MIN } from './format.js';
 import { mdmCyclesFor } from './mdmTrack.js';
+// The MDM's device list moved to GET /api/v1/devices on 17 Dec 2026 (testdata/devices answers 410): each row is the full
+// device, its last check-in in `latest_extra` (was `extra`) and `product` beside an often empty `device_class`. Every reader
+// here uses the old shape, so rows are mapped back once where they come in (server, sweep, browser's direct path).
+export function normDevice(r) {
+  if (!r || typeof r !== 'object') return r;
+  const { latest_extra, ...rest } = r; // not kept twice: the browser polls this list every 30 s
+  return { ...rest, extra: rest.extra ?? latest_extra ?? {}, device_class: rest.device_class || rest.product || '' };
+}
+export const normDevices = rows => Array.isArray(rows) ? rows.map(normDevice) : rows;
 export const online = d => d.snap && Date.now() - Date.parse(d.snap.last_seen_at) < 15 * MIN;
 export const isReady = d => online(d) && !d.snap.charging && d.snap.battery_pct >= 95;
 export function status(d) {

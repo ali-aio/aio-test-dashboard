@@ -1,8 +1,8 @@
 // Whether each tablet's host app (Nugget — the app that plays the ads) was on screen, from the
 // MDM testing API's host-app routes (read-only, added 21 Oct 2026; data from firmware client
 // 1.11.0+, kept from 17 Oct 2026):
-//   GET /api/v1/testdata/host-app                      — every device, state now (Today, the bell)
-//   GET /api/v1/testdata/devices/{serial}/host-app     — one device's timeline as spans
+//   GET /api/v1/devices/role-app                      — every device, state now (Today, the bell)
+//   GET /api/v1/devices/{serial}/role-app     — one device's timeline as spans
 // The sweep keeps every device's spans in data/hostapp.json (buildHostApp in server/sweep.mjs);
 // a cycle's share of time with the app on screen is how the dashboard knows the ads really ran
 // (before this it only assumed it from the test). Plain JS, shared by the server and the browser.

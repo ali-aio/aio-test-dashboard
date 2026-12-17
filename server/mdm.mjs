@@ -28,7 +28,7 @@ export function createClient({ base, key, concurrency = 3, minGapMs = 120, log =
   // forget entries older than 10 min so the map doesn't grow with every history range ever asked
   setInterval(() => { const cut = Date.now() - 600e3; for (const [k, v] of cache) if (v.at < cut) cache.delete(k); }, 60e3).unref();
   // The one exception to read-only (the user, 30 Oct 2026): open / close the device's role app (Nugget) through
-  // the MDM's testdata app routes. Not queued or cached; the server only calls it for lab devices (server.mjs).
+  // the MDM's /api/v1/devices/{serial}/app routes. Not queued or cached; the server only calls it for lab devices (server.mjs).
   async function command(url, body) {
     const res = await fetch(base + url, { method: 'POST', headers: { 'X-API-Key': key, 'content-type': 'application/json' },
       body: JSON.stringify(body), signal: AbortSignal.timeout(30e3) });

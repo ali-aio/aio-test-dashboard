@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { sweep, loadTopup } from './sweep.mjs';
 import { createClient } from './mdm.mjs';
 import { createPlanStore, readPlanBody } from './plan.mjs';
-import { keepDevice } from '../src/lib/device.js';
+import { keepDevice, normDevices } from '../src/lib/device.js';
 import { createPhoneStore, readPhoneBody } from './phone.mjs';
 import { createWlcToggler } from './wlcToggle.mjs';
 import { createAppSchedule } from './appSchedule.mjs';
@@ -68,7 +68,7 @@ const LAST_DEVICES_FILE = path.join(ROOT, 'data', 'devices-last.json');
 let lastDevices = null; try { lastDevices = JSON.parse(fs.readFileSync(LAST_DEVICES_FILE, 'utf8')); } catch (e) {}
 async function labDeviceList() {
   try {
-    const rows = await mdm.get('/api/v1/testdata/devices', { ttlMs: DEVICES_TTL });
+    const rows = normDevices(await mdm.get('/api/v1/devices', { ttlMs: DEVICES_TTL }));
     if (!lastDevices || Date.now() - lastDevices.at > 60e3) { lastDevices = { at: Date.now(), rows }; fs.promises.writeFile(LAST_DEVICES_FILE, JSON.stringify(lastDevices)).catch(() => {}); }
     else lastDevices = { ...lastDevices, rows };
     return { rows, staleAt: null };
@@ -89,7 +89,7 @@ const phone = createPhoneStore(ROOT);
 const deviceNotes = createDeviceNotes(ROOT);
 // before anything filters devices: the Summary screen's changes to the lab's list (keepDevice reads them)
 const labDevices = createLabDevices(ROOT, {
-  exists: async serial => (await mdm.get('/api/v1/testdata/devices', { ttlMs: DEVICES_TTL })).some(d => d.serial_number === serial),
+  exists: async serial => (await mdm.get('/api/v1/devices', { ttlMs: DEVICES_TTL })).some(d => d.serial_number === serial),
   note: (serial, text, by) => deviceNotes.post(serial, { text, by }),
 });
 const fwTests = createFwTests(ROOT, { keep: keepDevice });
@@ -98,7 +98,7 @@ const wlcToggler = createWlcToggler(ROOT, {
   keep: keepDevice,
   log: msg => console.log(`[wlc] ${msg}`),
   send: async (serial, enabled) => {
-    const r = await mdm.command(`/api/v1/testdata/devices/${serial}/wlc`, { enabled });
+    const r = await mdm.command(`/api/v1/devices/${serial}/wlc`, { enabled });
     try { fs.appendFileSync(path.join(ROOT, 'data', 'commands.jsonl'), JSON.stringify({ at: Date.now(), serial, action: enabled ? 'wlc on' : 'wlc off', by: 'toggle timer', status: r.status, result: r.json }) + '\n'); } catch (e) {}
     return r;
   },
@@ -110,7 +110,7 @@ async function appCmd(serial, action, by = '', ip = '') {
   // the Nugget the host-app list names for the device, if that is another one, so a tablet left on it can be closed.
   const LAB_PKG = 'aio.app.nugget.uatv2';
   let listed = null;
-  if (action === 'close') { try { const ha = await mdm.get('/api/v1/testdata/host-app?range=6h', { ttlMs: HOSTAPP_TTL }); listed = (ha.devices || []).find(x => x.serial_number === serial)?.package || null; } catch (e) {} }
+  if (action === 'close') { try { const ha = await mdm.get('/api/v1/devices/role-app?range=6h', { ttlMs: HOSTAPP_TTL }); listed = (ha.devices || []).find(x => x.serial_number === serial)?.package || null; } catch (e) {} }
   const pkgs = [LAB_PKG, ...(listed && listed !== LAB_PKG && /^aio\.app\.nugget/.test(listed) ? [listed] : [])];
   const log = (pkg, r) => { try { fs.appendFileSync(path.join(ROOT, 'data', 'commands.jsonl'), JSON.stringify({ at: Date.now(), serial, action, package: pkg, by, ip, status: r.status, result: r.json }) + '\n'); } catch (e) {} };
   // open wakes the screen and clears the lock screen itself (MDM guide, 2 Nov 2026), so no separate "screen on" first
@@ -120,7 +120,7 @@ async function appCmd(serial, action, by = '', ip = '') {
     // the MDM sometimes answers 502 / 503 / 504 with no body in a burst (2 Nov 2026: 3 of 22 in one Open on all): try again twice
     for (let t = 0; t < 3; t++) {
       if (t) await new Promise(ok => setTimeout(ok, 2000 * t));
-      try { r = await mdm.command(`/api/v1/testdata/devices/${serial}/app/${action}?wait=true`, { package: pkg }); }
+      try { r = await mdm.command(`/api/v1/devices/${serial}/app/${action}?wait=true`, { package: pkg }); }
       catch (e) { r = { status: 504, json: { error: `MDM did not answer (${e.message})` } }; }
       log(pkg, r);
       if (![502, 503, 504].includes(r.status)) break;
@@ -129,7 +129,7 @@ async function appCmd(serial, action, by = '', ip = '') {
     // 60 s more), so "running" / "queued" isn't read as done (4 Nov 2026: Close on all left 00232 / 00833 "running")
     for (let k = 0; r.status === 202 && r.json?.command_id && !r.json?.done && k < 20; k++) {
       await new Promise(ok => setTimeout(ok, 3000));
-      try { const c = await mdm.get(`/api/v1/testdata/commands/${r.json.command_id}`); if (c?.done) { r = { status: 200, json: c }; log(pkg, r); } }
+      try { const c = await mdm.get(`/api/v1/commands/${r.json.command_id}`); if (c?.done) { r = { status: 200, json: c }; log(pkg, r); } }
       catch (e) {}
     }
     if (r.status === 202 && !r.json?.done) r = { status: 202, json: { ...(r.json || {}), error: `still ${r.json?.status || 'running'} on the tablet after 80 s` } };
@@ -167,7 +167,7 @@ const appSchedule = createAppSchedule(ROOT, {
     // WLC on / off at a time or every day too (the user, 3 Nov 2026), through the same MDM route as the ⚡ buttons
     if (action === 'wlc_on' || action === 'wlc_off') {
       const enabled = action === 'wlc_on';
-      const r = await mdm.command(`/api/v1/testdata/devices/${serial}/wlc`, { enabled });
+      const r = await mdm.command(`/api/v1/devices/${serial}/wlc`, { enabled });
       try { fs.appendFileSync(path.join(ROOT, 'data', 'commands.jsonl'), JSON.stringify({ at: Date.now(), serial, action: enabled ? 'wlc on' : 'wlc off', by: by || 'schedule', ip: 'schedule', status: r.status, result: r.json }) + '\n'); } catch (e) {}
       return { status: r.status, out: r.json || { error: `MDM answered ${r.status}` } };
     }
@@ -178,9 +178,9 @@ const appSchedule = createAppSchedule(ROOT, {
 const wlcBattery = createWlcBattery(ROOT, {
   keep: keepDevice,
   log: msg => console.log(`[wlc-battery] ${msg}`),
-  devices: () => mdm.get('/api/v1/testdata/devices', { ttlMs: DEVICES_TTL }),
+  devices: async () => normDevices(await mdm.get('/api/v1/devices', { ttlMs: DEVICES_TTL })),
   send: async (serial, enabled, by) => {
-    const r = await mdm.command(`/api/v1/testdata/devices/${serial}/wlc`, { enabled });
+    const r = await mdm.command(`/api/v1/devices/${serial}/wlc`, { enabled });
     try { fs.appendFileSync(path.join(ROOT, 'data', 'commands.jsonl'), JSON.stringify({ at: Date.now(), serial, action: enabled ? 'wlc on' : 'wlc off', by, ip: 'battery rule', status: r.status, result: r.json }) + '\n'); } catch (e) {}
     return r;
   },
@@ -420,7 +420,7 @@ http.createServer(async (req, res) => {
         if (!keepDevice({ serial_number: serial })) return json(req, res, 403, { error: `${serial} is not a lab device` });
         let body = {}; try { body = await readPhoneBody(req); } catch (e) {}
         if (typeof body.enabled !== 'boolean') return json(req, res, 400, { error: 'enabled must be true or false' });
-        const r = await mdm.command(`/api/v1/testdata/devices/${serial}/wlc`, { enabled: body.enabled });
+        const r = await mdm.command(`/api/v1/devices/${serial}/wlc`, { enabled: body.enabled });
         const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
         try { fs.appendFileSync(path.join(ROOT, 'data', 'commands.jsonl'), JSON.stringify({ at: Date.now(), serial, action: body.enabled ? 'wlc on' : 'wlc off', by: String(body.by || '').slice(0, 60), ip, status: r.status, result: r.json }) + '\n'); } catch (e) {}
         const out = r.json || { error: `MDM answered ${r.status}` };
@@ -437,7 +437,7 @@ http.createServer(async (req, res) => {
       // which tablets have the host app (the ads) on screen now — Today and the bell
       if (p === '/api/host-app') {
         const r = ['6h', '24h', '7d'].includes(url.searchParams.get('range')) ? url.searchParams.get('range') : '6h';
-        return json(req, res, 200, await mdm.get(`/api/v1/testdata/host-app?range=${r}`, { ttlMs: HOSTAPP_TTL }), { 'cache-control': `private, max-age=${HOSTAPP_TTL / 1000}` });
+        return json(req, res, 200, await mdm.get(`/api/v1/devices/role-app?range=${r}`, { ttlMs: HOSTAPP_TTL }), { 'cache-control': `private, max-age=${HOSTAPP_TTL / 1000}` });
       }
       const m = p.match(/^\/api\/history\/([A-Za-z0-9_-]{1,64})$/);
       if (m) {
@@ -445,7 +445,7 @@ http.createServer(async (req, res) => {
         if (end - start > MAX_RANGE || end < start) return json(req, res, 400, { error: 'window must be 0–7 days' });
         // bucket the window to the interval so two browsers asking "last 24 h" seconds apart hit the same cache entry
         const q = iv * 1000, s0 = Math.floor(start / q) * q, e0 = Math.ceil(end / q) * q;
-        const u = `/api/v1/testdata/devices/${m[1]}/history?start=${new Date(s0).toISOString()}&end=${new Date(e0).toISOString()}&interval_sec=${iv}${url.searchParams.get('cycles') === 'true' ? '&cycles=true' : ''}`;
+        const u = `/api/v1/devices/${m[1]}/history?start=${new Date(s0).toISOString()}&end=${new Date(e0).toISOString()}&interval_sec=${iv}${url.searchParams.get('cycles') === 'true' ? '&cycles=true' : ''}`;
         return json(req, res, 200, await mdm.get(u, { ttlMs: HISTORY_TTL }), { 'cache-control': `private, max-age=${HISTORY_TTL / 1000}` });
       }
       return json(req, res, 404, { error: 'not found' });

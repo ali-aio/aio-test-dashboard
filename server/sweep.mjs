@@ -17,7 +17,7 @@ import { extendLedger } from '../src/lib/drainAge.js';
 import { extendSlots, SLOT } from '../src/lib/drainHours.js';
 import { buildAutoPlan } from './autoplan.mjs';
 import { compactSpans, mergeSpans } from '../src/lib/hostApp.js';
-import { keepDevice } from '../src/lib/device.js';
+import { keepDevice, normDevices } from '../src/lib/device.js';
 import { chargeSegments, thermalStats } from '../shared/profile.js';
 
 const H = 3600e3, DAY = 24 * H, CHUNK = 7 * DAY;
@@ -34,7 +34,7 @@ async function history(get, serial, from, to, iv = OPTS.intervalSec) {
   const out = [];
   for (let s = from; s < to; s += CHUNK) {
     const e = Math.min(s + CHUNK, to);
-    out.push(...await get(`/api/v1/testdata/devices/${encodeURIComponent(serial)}/history?start=${new Date(s).toISOString()}&end=${new Date(e).toISOString()}&interval_sec=${iv}`));
+    out.push(...await get(`/api/v1/devices/${encodeURIComponent(serial)}/history?start=${new Date(s).toISOString()}&end=${new Date(e).toISOString()}&interval_sec=${iv}`));
   }
   return out;
 }
@@ -57,7 +57,7 @@ export async function sweep({ base, group, root, get, plan, log = () => {} }) {
   const anchor = prev ? prev.at : seed && seed.group === group ? Date.parse(seed.generatedAt) : now;
   const from = Math.min(anchor - 3 * DAY, now - 14 * DAY);
   // the lab's own device list (LAB_SERIALS), whatever MDM group each is in; `group` stays only as the data files' label
-  const devices = (await get('/api/v1/testdata/devices')).filter(keepDevice);
+  const devices = normDevices(await get('/api/v1/devices')).filter(keepDevice);
   // 19 Nov 2026, 15:05: the MDM answered once with no devices, the sweep saved an empty file, and every cycle older than the
   // 14-day window (6 Oct – 5 Nov) was lost. An answer with no lab device is a failed sweep: the previous file stays.
   if (!devices.length) throw new Error('the MDM listed no lab devices; keeping the previous data');
@@ -114,7 +114,7 @@ export async function buildHostApp({ root, group, devices, get, now = Date.now()
   await mapLimit(devices, 3, async d => {
     const sn = d.serial_number, had = file.devices[sn];
     try {
-      const t = await get(`/api/v1/testdata/devices/${encodeURIComponent(sn)}/host-app?range=${had ? '7d' : '30d'}`);
+      const t = await get(`/api/v1/devices/${encodeURIComponent(sn)}/role-app?range=${had ? '7d' : '30d'}`);
       file.devices[sn] = { pkg: t.package || had?.pkg || null, spans: mergeSpans(had?.spans, compactSpans(t.spans), now - HOSTAPP_KEEP) };
       n++;
     } catch (e) { failed++; }
@@ -226,7 +226,7 @@ export async function buildDrops({ root, group, devices, get, now = Date.now(), 
     let from = had?.last ? had.last[0] - H : null;
     if (from == null) {
       // where the history starts: one call at a day's spacing
-      const days = await get(`/api/v1/testdata/devices/${encodeURIComponent(sn)}/history?start=${new Date(HISTORY_FROM).toISOString()}&end=${new Date(now).toISOString()}&interval_sec=86400`);
+      const days = await get(`/api/v1/devices/${encodeURIComponent(sn)}/history?start=${new Date(HISTORY_FROM).toISOString()}&end=${new Date(now).toISOString()}&interval_sec=86400`);
       const first = days.filter(r => !r.empty).map(r => Date.parse(r.sample_at || r.timestamp)).sort((a, b) => a - b)[0];
       if (!first) return;
       from = first - DAY;

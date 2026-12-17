@@ -13,7 +13,7 @@ import Today from '../src/views/TodayView.jsx'
 import CyclePlan from '../src/views/CyclePlanView.jsx'
 import DeviceView from '../src/views/DeviceView.jsx'
 import FwVersions from '../src/views/FwVersionsView.jsx'
-import { lifetimeOf, cyclesInRange, keepDevice, batterySortKey } from '../src/lib/device.js'
+import { lifetimeOf, cyclesInRange, keepDevice, batterySortKey, normDevices } from '../src/lib/device.js'
 import FilterBar, { FilterPills } from '../src/components/FilterBar.jsx'
 import { DateList } from '../src/components/DatePicker.jsx'
 import { splitText, countCycles, cyclesText, benchCycles } from '../src/lib/splitCycles.js'
@@ -823,6 +823,14 @@ const mdmCases = []
     want(!rechargedSince([row(0, 100, false), row(1, 88, true), row(2, 76, true)], t0), 'charging flag while falling on a load')
     want(rechargedSince([...down, row(36, 2, true), row(37, 30, true)], t0), 'plugged in')
     want(!rechargedSince([row(-5, 10, true), row(-1, 100, true), ...down], t0), 'the charge before the cycle')
+  })
+  check('The MDM\'s new device list (/api/v1/devices, 17 Dec 2026) reads like the old one: latest_extra -> extra, product -> device_class', () => {
+    const [n, o] = normDevices([
+      { serial_number: 'AT070AABU00064', product: 't7', device_class: '', latest_extra: { screen_on: true, wlc_status: 1 }, charging: false },
+      { serial_number: 'AT070AABU00077', device_class: 't7', extra: { screen_on: false } }])
+    want(n.extra.screen_on === true && n.extra.wlc_status === 1 && !('latest_extra' in n), 'latest_extra becomes extra, not kept twice')
+    want(n.device_class === 't7' && o.device_class === 't7' && o.extra.screen_on === false, 'device_class from product; an old-shape row unchanged')
+    want(keepDevice(n), 'still a lab device')
   })
   check('Battery sorts by %, then by when the device was last heard from (powered off first = lowest)', () => {
     const now = Date.UTC(2026, 10, 28, 10), dev = (pct, minAgo) => ({ snap: { battery_pct: pct, last_seen_at: new Date(now - minAgo * 60e3).toISOString() } })

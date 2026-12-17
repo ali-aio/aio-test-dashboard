@@ -6,7 +6,7 @@
 //     every open tab on every machine, rate-limited per client.
 //   · opened as plain files / another static host: direct calls to the MDM with the QA key
 //     from Settings, as before.
-import { keepDevice, setLabChanges } from './device.js';
+import { keepDevice, normDevices, setLabChanges } from './device.js';
 export function apiBase() { return (localStorage.getItem('apiBase') || '').replace(/\/$/, ''); }
 export function apiKey() { return localStorage.getItem('apiKey') || ''; }
 export function hasConfig() { return BACKEND || !!(apiBase() && apiKey()); }
@@ -58,11 +58,11 @@ export function saveConfig(base, key) {
 }
 
 export async function fetchFilters() {
-  return call(`${apiBase()}/api/v1/testdata/filters`, { 'X-API-Key': apiKey() });
+  return call(`${apiBase()}/api/v1/devices/filters`, { 'X-API-Key': apiKey() });
 }
 function historyCall(serial, start, end, intervalSec, cycles = false) {
   const q = `start=${start.toISOString()}&end=${end.toISOString()}&interval_sec=${intervalSec}${cycles ? '&cycles=true' : ''}`;
-  return BACKEND ? call(`/api/history/${encodeURIComponent(serial)}?${q}`) : call(`${apiBase()}/api/v1/testdata/devices/${encodeURIComponent(serial)}/history?${q}`, { 'X-API-Key': apiKey() });
+  return BACKEND ? call(`/api/history/${encodeURIComponent(serial)}?${q}`) : call(`${apiBase()}/api/v1/devices/${encodeURIComponent(serial)}/history?${q}`, { 'X-API-Key': apiKey() });
 }
 
 // ── Persistent cache (sessionStorage) ──────────────────────────────────────────
@@ -104,8 +104,8 @@ export async function fetchDevices(opts = {}) {
   }
   const qs = ''; // every device; the lab's are picked by keepDevice (LAB_SERIALS), not by an MDM group
   if (BACKEND) await labDevices().catch(() => {}); // the Summary screen's changes, before the list is filtered
-  const data = BACKEND ? await call(`/api/devices${qs}`) : await call(`${apiBase()}/api/v1/testdata/devices${qs}`, { 'X-API-Key': apiKey() });
-  const kept = Array.isArray(data) ? data.filter(keepDevice) : data; // EXCLUDED_SERIALS (device.js)
+  const data = BACKEND ? await call(`/api/devices${qs}`) : await call(`${apiBase()}/api/v1/devices${qs}`, { 'X-API-Key': apiKey() });
+  const kept = Array.isArray(data) ? normDevices(data).filter(keepDevice) : data; // EXCLUDED_SERIALS (device.js)
   cacheSet(key, kept);
   return kept;
 }
@@ -168,7 +168,7 @@ export async function wlcToggleJob(body) {
 /** Every device's host app (the ads) on screen now: GET /testdata/host-app (src/lib/hostApp.js). */
 export async function fetchHostApp(range = '6h') {
   const qs = `?range=${range}`; // every device (the lab's are read by serial)
-  return BACKEND ? call(`/api/host-app${qs}`) : call(`${apiBase()}/api/v1/testdata/host-app${qs}`, { 'X-API-Key': apiKey() });
+  return BACKEND ? call(`/api/host-app${qs}`) : call(`${apiBase()}/api/v1/devices/role-app${qs}`, { 'X-API-Key': apiKey() });
 }
 
 export async function fetchHistory(serial, hours, opts = {}) {

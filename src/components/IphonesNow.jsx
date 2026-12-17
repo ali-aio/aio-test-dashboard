@@ -19,9 +19,8 @@ export function useIphones(now) {
   return { phones, down: phones.filter(p => isDown(p, now)).length }
 }
 
-export const IphonesSub = ({ down }) => (
-  <div className="card-sub">Battery as last read by the lab laptop over Wi-Fi (every 5 min while the phone is awake)
-    {down ? <> · <b style={{ color: 'var(--status-critical)' }}>{down} disconnected</b> — unlock {down === 1 ? 'it' : 'them'} and keep {down === 1 ? 'it' : 'them'} on the laptop's Wi-Fi</> : null}</div>
+// no description under the iPhones heading (the user, 17 Dec 2026: "remove the description"); a disconnected phone's tile is still red
+export const IphonesSub = () => null
 )
 
 export function IphoneTiles({ phones, now }) {

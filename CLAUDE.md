@@ -1025,7 +1025,7 @@ not known yet"** → most devices on charge, **Charging Cycle** → a cycle that
   Cycle, no test, the bench's section not ticked) `IphonesNow.jsx` alone, whatever runs,
   one tile per phone: %, ⚡ while charging, read time, on the pad (the phone charging and its T7 loaded; a load on the pad alone may be the lab's load, not the phone) or off it, highlighted after 75 min
   with nothing; **a disconnected phone's tile is highlighted red at once** (the user, 13 Nov 2026: the lab laptop's latest try didn't reach it,
-  `.stat.is-down`, "disconnected · last read 09:24", and "N disconnected" in the card's subtitle). Unlike the iPhone on the pad card, the % shows on or off the pad. 13 Nov: the iPhones (70–82 %) were off the pads, a load
+  `.stat.is-down`, "disconnected · last read 09:24", ; the card's subtitle — the description and "N disconnected" — was removed on 17 Dec 2026 at the user's request). Unlike the iPhone on the pad card, the % shows on or off the pad. 13 Nov: the iPhones (70–82 %) were off the pads, a load
   on 00790 / 00606 / 00485 from ~09:05; they go back on once run down to 0 % (held cycle note + device notes).
   Phones (iPhone 13 Pro Max each): **iphone1** `00008110-001854382288401E` on **00790**, **iphone2**
   `00008110-000574683A80401E` on **00606**, **iphone3** `00008110-00142D603E20401E` on **00485**.

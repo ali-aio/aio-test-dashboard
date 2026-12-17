@@ -2384,30 +2384,45 @@ tr.row-warn > td { background: color-mix(in srgb, var(--status-warning) 14%, tra
 .stat-popover:has(.wlc-btns) .files-head .hint { white-space: nowrap; }
 
 /* FW versions tab (FwVersionsView.jsx) */
-.fwv-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 4px 2px 0; }
-.fwv-title { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: -0.01em; color: var(--text-primary); }
-.fwv-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
-.fwv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; }
-.fwv-card { background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px;
-  transition: border-color .15s, box-shadow .15s; }
-.fwv-card:hover { border-color: var(--border-strong); }
-.fwv-card-head { display: flex; align-items: center; gap: 10px; }
-.fwv-badge { min-width: 32px; padding: 0 6px; box-sizing: border-box; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none;
-  font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: var(--select-bg);
-  background: color-mix(in srgb, var(--select-bg) 12%, transparent); }
-.fwv-name { font-size: 15px; font-weight: 650; color: var(--text-primary); flex: 1; min-width: 0; }
-.fwv-count { font-size: 11.5px; color: var(--text-muted); background: var(--wash); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
-.fwv-list { display: flex; flex-direction: column; gap: 6px; }
-.fwv-chip { all: unset; box-sizing: border-box; position: relative; display: flex; align-items: center; gap: 10px; width: 100%; cursor: pointer;
-  padding: 7px 10px; border-radius: var(--radius-sm); background: var(--wash); border: 1px solid transparent;
-  transition: background .15s, border-color .15s; }
-.fwv-chip:hover { border-color: var(--border-strong); }
-.fwv-chip:focus-visible { outline: 2px solid var(--select-bg); outline-offset: 1px; }
-.fwv-text { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
-  color: var(--text-primary); overflow-wrap: anywhere; line-height: 1.4; }
-.fwv-copy { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 2px 6px; border-radius: 4px;
-  background: var(--surface-raised); box-shadow: var(--shadow); font-size: 11px; color: var(--text-muted); opacity: 0; transition: opacity .15s; white-space: nowrap; }
-.fwv-chip:hover .fwv-copy, .fwv-chip:focus-visible .fwv-copy, .fwv-chip.is-copied .fwv-copy { opacity: 1; }
-.fwv-chip.is-copied { border-color: var(--status-good); }
-.fwv-chip.is-copied .fwv-copy { color: var(--status-good); }
+.fwv-hero { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  padding: 28px 30px; border-radius: 16px; border: 1px solid var(--border);
+  background:
+    radial-gradient(600px 220px at 0% 0%, color-mix(in srgb, var(--series-1) 16%, transparent), transparent 70%),
+    radial-gradient(500px 240px at 100% 100%, color-mix(in srgb, var(--series-7) 14%, transparent), transparent 70%),
+    var(--surface-raised);
+  box-shadow: var(--shadow); }
+.fwv-eyebrow { display: inline-block; font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--series-1); }
+.fwv-title { margin: 6px 0 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+.fwv-sub { margin: 6px 0 0; font-size: 13.5px; color: var(--text-secondary); }
+.fwv-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.fwv-stat { font-size: 12.5px; color: var(--text-secondary); padding: 5px 11px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent); border: 1px solid var(--border); backdrop-filter: blur(6px); }
+.fwv-stat b { color: var(--text-primary); font-weight: 650; }
+.fwv-search { display: flex; align-items: center; gap: 8px; min-width: 280px; padding: 0 12px; height: 38px; border-radius: 10px;
+  background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--text-muted); }
+.fwv-search:focus-within { border-color: var(--series-1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-1) 18%, transparent); }
+.fwv-search input { all: unset; flex: 1; font-size: 13.5px; color: var(--text-primary); }
+.fwv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.fwv-card { position: relative; overflow: hidden; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow); padding: 18px 18px 14px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s; }
+.fwv-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--acc); opacity: .85; }
+.fwv-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--acc) 35%, var(--border));
+  box-shadow: 0 2px 4px rgba(11, 11, 11, .04), 0 12px 28px color-mix(in srgb, var(--acc) 14%, transparent); }
+.fwv-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.fwv-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 13%, transparent); }
+.fwv-name { font-size: 16px; font-weight: 650; color: var(--text-primary); letter-spacing: -0.01em; }
+.fwv-count { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+.fwv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.fwv-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+.fwv-n { width: 20px; height: 20px; flex: none; border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 650;
+  color: var(--acc); background: color-mix(in srgb, var(--acc) 10%, transparent); }
+.fwv-text { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.45;
+  color: var(--text-primary); overflow-wrap: break-word; }
+.fwv-copy { all: unset; flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; cursor: pointer;
+  color: var(--text-muted); transition: background .15s, color .15s; }
+.fwv-copy:hover { background: var(--wash); color: var(--text-primary); }
+.fwv-copy:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.fwv-row.is-copied .fwv-copy { color: var(--status-good); background: color-mix(in srgb, var(--status-good) 12%, transparent); }
+.fwv-empty { padding: 40px; text-align: center; color: var(--text-muted); border: 1px dashed var(--border-strong); border-radius: 14px; }
+@media (max-width: 700px) { .fwv-search { min-width: 0; width: 100%; } .fwv-hero { padding: 22px; } }

@@ -167,7 +167,8 @@ Firmware client at no venue); anything else answers 404. Every control call is i
 - **FW versions** tab (after Summary, `#/nx/fw`, `src/views/FwVersionsView.jsx`; the user, 17 Dec 2026): a plain table of every device
   type (T7, Kiosk 2.0, Kiosk 1.0, POS, KDS, MenuBoards, MPOS) and the versions in use, typed in by the lab — a static list in
   `src/lib/fwVersions.js` (only the T7 reports to the testdata API). Edit that file, and `FW_UPDATED`, when a version changes.
-  One card per type (a short `code` badge, the count), each version a chip that copies on click; shown without waiting for the MDM.
+  Look (the user, 17 Dec 2026: "take some help from Dribbble"): a header band (totals, search by device or version), then one card
+  per type with a drawn icon (`kind`) and an accent from the chart palette, each version numbered with a copy button; shown without waiting for the MDM.
 - **Device search + device page** — `src/components/DeviceSearch.jsx` sits in the header on every
   screen (`/` focuses it); a match opens `#/nx/device/<serial>` (`src/views/DeviceView.jsx`): status
   now, totals, battery curve per test, tests it has run (click → that test filtered to the device)

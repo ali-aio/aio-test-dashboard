@@ -21,7 +21,6 @@ export function useIphones(now) {
 
 // no description under the iPhones heading (the user, 17 Dec 2026: "remove the description"); a disconnected phone's tile is still red
 export const IphonesSub = () => null
-)
 
 export function IphoneTiles({ phones, now }) {
   return (

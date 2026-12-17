@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import { FW_VERSIONS, FW_UPDATED } from '../lib/fwVersions.js'
 import { fmtDate } from '../lib/fmt.js'
 
 // FW versions tab: every kind of device and the versions it runs (static list, src/lib/fwVersions.js).
-// A header with the totals and a search, then one card per device type: a drawn icon, its accent colour
+// A header with the totals, then one card per device type: a drawn icon, its accent colour
 // (the chart palette, in order), and each version with a copy button.
 
 const ICONS = {
@@ -40,13 +40,8 @@ function Version({ v, n }) {
 }
 
 export default function FwVersionsView() {
-  const [q, setQ] = useState('')
   const total = FW_VERSIONS.reduce((n, r) => n + r.versions.length, 0)
-  const shown = useMemo(() => {
-    const s = q.trim().toLowerCase()
-    return FW_VERSIONS.map((r, i) => ({ ...r, accent: `var(--series-${(i % 8) + 1})` }))
-      .filter(r => !s || r.device.toLowerCase().includes(s) || r.versions.some(v => v.toLowerCase().includes(s)))
-  }, [q])
+  const shown = FW_VERSIONS.map((r, i) => ({ ...r, accent: `var(--series-${(i % 8) + 1})` }))
   return (
     <div className="view-stack fwv">
       <section className="fwv-hero">
@@ -60,13 +55,8 @@ export default function FwVersionsView() {
             <span className="fwv-stat">Updated <b>{fmtDate(FW_UPDATED)}</b></span>
           </div>
         </div>
-        <label className="fwv-search">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-          <input type="search" placeholder="Search a device or version" value={q} onChange={e => setQ(e.target.value)} />
-        </label>
       </section>
-      {shown.length ? (
-        <div className="fwv-grid">
+      <div className="fwv-grid">
           {shown.map(r => (
             <article key={r.device} className="fwv-card" style={{ '--acc': r.accent }}>
               <header className="fwv-card-head">
@@ -79,8 +69,7 @@ export default function FwVersionsView() {
               <ul className="fwv-list">{r.versions.map((v, i) => <Version key={v} v={v} n={i + 1} />)}</ul>
             </article>
           ))}
-        </div>
-      ) : <div className="fwv-empty">No device or version matches “{q}”.</div>}
+      </div>
     </div>
   )
 }

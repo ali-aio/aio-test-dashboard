@@ -2398,10 +2398,6 @@ tr.row-warn > td { background: color-mix(in srgb, var(--status-warning) 14%, tra
 .fwv-stat { font-size: 12.5px; color: var(--text-secondary); padding: 5px 11px; border-radius: 999px;
   background: color-mix(in srgb, var(--surface-raised) 70%, transparent); border: 1px solid var(--border); backdrop-filter: blur(6px); }
 .fwv-stat b { color: var(--text-primary); font-weight: 650; }
-.fwv-search { display: flex; align-items: center; gap: 8px; min-width: 280px; padding: 0 12px; height: 38px; border-radius: 10px;
-  background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--text-muted); }
-.fwv-search:focus-within { border-color: var(--series-1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-1) 18%, transparent); }
-.fwv-search input { all: unset; flex: 1; font-size: 13.5px; color: var(--text-primary); }
 .fwv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
 .fwv-card { position: relative; overflow: hidden; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 14px;
   box-shadow: var(--shadow); padding: 18px 18px 14px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s; }
@@ -2424,5 +2420,4 @@ tr.row-warn > td { background: color-mix(in srgb, var(--status-warning) 14%, tra
 .fwv-copy:hover { background: var(--wash); color: var(--text-primary); }
 .fwv-copy:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
 .fwv-row.is-copied .fwv-copy { color: var(--status-good); background: color-mix(in srgb, var(--status-good) 12%, transparent); }
-.fwv-empty { padding: 40px; text-align: center; color: var(--text-muted); border: 1px dashed var(--border-strong); border-radius: 14px; }
-@media (max-width: 700px) { .fwv-search { min-width: 0; width: 100%; } .fwv-hero { padding: 22px; } }
+@media (max-width: 700px) { .fwv-hero { padding: 22px; } }

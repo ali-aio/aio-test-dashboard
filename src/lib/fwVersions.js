@@ -24,5 +24,11 @@ export const withFwEdits = (edits, base = FW_VERSIONS) => base.map(r => {
   return e && Array.isArray(e.versions) ? { ...r, versions: cleanVersions(e.versions), editedAt: e.at, editedBy: e.by || '' } : r
 })
 
-/** When the list last changed: the newest edit, else the built-in date. */
-export const fwUpdatedAt = edits => Math.max(Date.parse(FW_UPDATED), ...Object.values(edits || {}).map(e => +e?.at || 0))
+/** A moment as its local calendar day, "2026-12-18" (what fmtDate reads). */
+export const fwDay = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` }
+
+/** The day the list last changed: the newest edit's, else the built-in date. */
+export const fwUpdatedAt = edits => {
+  const last = Math.max(0, ...Object.values(edits || {}).map(e => +e?.at || 0))
+  return last > Date.parse(FW_UPDATED) ? fwDay(last) : FW_UPDATED
+}

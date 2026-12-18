@@ -13,7 +13,7 @@ import Today from '../src/views/TodayView.jsx'
 import CyclePlan from '../src/views/CyclePlanView.jsx'
 import DeviceView from '../src/views/DeviceView.jsx'
 import FwVersions from '../src/views/FwVersionsView.jsx'
-import { FW_VERSIONS, withFwEdits, cleanVersions, fwUpdatedAt } from '../src/lib/fwVersions.js'
+import { FW_VERSIONS, withFwEdits, cleanVersions, fwUpdatedAt, fwDay } from '../src/lib/fwVersions.js'
 import { createFwVersions } from '../server/fwVersions.mjs'
 import nodeFs from 'node:fs'
 import nodeOs from 'node:os'
@@ -1238,7 +1238,7 @@ const mdmCases = []
     want(rows[0].versions.join() === 'v9.9.9,v9.9.8' && rows[0].editedAt > 0, 'read back after a restart and laid over the list')
     want(rows[1].versions.join() === FW_VERSIONS[1].versions.join() && rows.length === FW_VERSIONS.length, 'other types untouched')
     want(withFwEdits(null) === withFwEdits(undefined) || withFwEdits(null)[0] === FW_VERSIONS[0], 'no edits = the built-in list')
-    want(fwUpdatedAt(r.edits) === r.edits.T7.at && fwUpdatedAt(null) === Date.parse('2026-12-17'), 'updated date follows the newest edit')
+    want(fwUpdatedAt(r.edits) === fwDay(r.edits.T7.at) && /^\d{4}-\d\d-\d\d$/.test(fwUpdatedAt(r.edits)) && fwUpdatedAt(null) === '2026-12-17', 'updated date follows the newest edit, as a calendar day')
     nodeFs.rmSync(dir, { recursive: true })
   })
 }

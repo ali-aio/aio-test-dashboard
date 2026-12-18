@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { FW_VERSIONS, withFwEdits, fwUpdatedAt, cleanVersions, MAX_VERSIONS, MAX_VERSION_LEN } from '../lib/fwVersions.js'
+import { FW_VERSIONS, withFwEdits, fwUpdatedAt, fwDay, cleanVersions, MAX_VERSIONS, MAX_VERSION_LEN } from '../lib/fwVersions.js'
 import { fwVersionEdits } from '../lib/data.js'
 import { fmtDate } from '../lib/fmt.js'
 
@@ -115,7 +115,7 @@ export default function FwVersionsView() {
                 <div className="fwv-card-title">
                   <div className="fwv-name">{r.device}</div>
                   <div className="fwv-count" title={r.editedAt ? `Edited ${new Date(r.editedAt).toLocaleString()}${r.editedBy ? ` by ${r.editedBy}` : ''}` : undefined}>
-                    {r.versions.length === 1 ? '1 version' : `${r.versions.length} versions`}{r.editedAt ? ` · edited ${fmtDate(r.editedAt)}` : ''}
+                    {r.versions.length === 1 ? '1 version' : `${r.versions.length} versions`}{r.editedAt ? ` · edited ${fmtDate(fwDay(r.editedAt))}` : ''}
                   </div>
                 </div>
                 {editing !== r.device && (

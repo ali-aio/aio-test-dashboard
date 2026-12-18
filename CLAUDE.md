@@ -176,6 +176,11 @@ Firmware client at no venue); anything else answers 404. Every control call is i
   `src/lib/fwVersions.js` (only the T7 reports to the testdata API). Edit that file, and `FW_UPDATED`, when a version changes.
   Look (the user, 17 Dec 2026: "take some help from Dribbble"): a header band (totals; its search box removed the same day), then one card
   per type with a drawn icon (`kind`) and an accent from the chart palette, each version numbered with a copy button; shown without waiting for the MDM.
+  **Each card has Edit** (a pencil; the user, 18 Dec 2026: "add edit option so if user want to edit the versions"): the versions become text boxes
+  (change, × remove, + Add a version; Enter / Save, Escape / Cancel). Saved on the lab laptop (`server/fwVersions.mjs`, `GET/POST /api/fw-versions`,
+  `data/fw-versions.json`, gitignored: `{ edits: { [device]: { versions, at, by } } }`) and laid over the built-in list (`withFwEdits`), so every
+  browser sees it; the card says "· edited 18 Dec 2026" and the header's Updated follows the newest edit. Device types themselves are still only
+  in `src/lib/fwVersions.js`.
 - **Device search + device page** — `src/components/DeviceSearch.jsx` sits in the header on every
   screen (`/` focuses it); a match opens `#/nx/device/<serial>` (`src/views/DeviceView.jsx`): status
   now, totals, battery curve per test, tests it has run (click → that test filtered to the device)

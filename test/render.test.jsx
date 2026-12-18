@@ -13,6 +13,11 @@ import Today from '../src/views/TodayView.jsx'
 import CyclePlan from '../src/views/CyclePlanView.jsx'
 import DeviceView from '../src/views/DeviceView.jsx'
 import FwVersions from '../src/views/FwVersionsView.jsx'
+import { FW_VERSIONS, withFwEdits, cleanVersions, fwUpdatedAt } from '../src/lib/fwVersions.js'
+import { createFwVersions } from '../server/fwVersions.mjs'
+import nodeFs from 'node:fs'
+import nodeOs from 'node:os'
+import nodePath from 'node:path'
 import { lifetimeOf, cyclesInRange, keepDevice, batterySortKey, normDevices } from '../src/lib/device.js'
 import FilterBar, { FilterPills } from '../src/components/FilterBar.jsx'
 import { DateList } from '../src/components/DatePicker.jsx'
@@ -1221,6 +1226,20 @@ const mdmCases = []
     want(gradeOf(null) === GRADE.few && gradeOf(null, [ev(JUMP)]) === GRADE.few, 'no score -> not enough runs')
     const h = renderToString(<HealthView fleet={{ DEV, allCycles: DEV.flatMap(d => d.cycles), DMAP: new Map(DEV.map(d => [d.serial, d])), opts: DEFAULTS, at: 1 }} cycles={cycles} open />)
     want(h.includes('Battery health ·') && h.includes('Not enough runs') && h.includes('replace line'), 'health page did not draw its table')
+  })
+  check('fw versions: an edit replaces one type, is kept on disk, and bad input is refused', () => {
+    want(cleanVersions([' v1 ', '', 'v1', 'v2', null]).join() === 'v1,v2', 'trimmed, empty and repeated dropped')
+    const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'fwv-'))
+    const store = createFwVersions(dir)
+    want(store.post({ device: 'Toaster', versions: ['1'] }).error && store.post({ device: 'T7', versions: 'v9' }).error, 'unknown type / not a list refused')
+    const r = store.post({ device: 'T7', versions: ['v9.9.9 ', 'v9.9.8', ''], by: 'lab' })
+    want(r.edits.T7.versions.join() === 'v9.9.9,v9.9.8' && r.edits.T7.by === 'lab', 'saved clean')
+    const rows = withFwEdits(createFwVersions(dir).list().edits)
+    want(rows[0].versions.join() === 'v9.9.9,v9.9.8' && rows[0].editedAt > 0, 'read back after a restart and laid over the list')
+    want(rows[1].versions.join() === FW_VERSIONS[1].versions.join() && rows.length === FW_VERSIONS.length, 'other types untouched')
+    want(withFwEdits(null) === withFwEdits(undefined) || withFwEdits(null)[0] === FW_VERSIONS[0], 'no edits = the built-in list')
+    want(fwUpdatedAt(r.edits) === r.edits.T7.at && fwUpdatedAt(null) === Date.parse('2026-12-17'), 'updated date follows the newest edit')
+    nodeFs.rmSync(dir, { recursive: true })
   })
 }
 console.log(`\n${Object.keys(cases).length + lifeCases + mdmCases.length - failed} passed, ${failed} failed`)

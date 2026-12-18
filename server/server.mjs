@@ -39,6 +39,7 @@ import { createAppSchedule } from './appSchedule.mjs';
 import { createWlcBattery } from './wlcBattery.mjs';
 import { createDeviceNotes } from './deviceNotes.mjs';
 import { createLabDevices } from './labDevices.mjs';
+import { createFwVersions } from './fwVersions.mjs';
 import { createFwTests } from './fwTests.mjs';
 import { createIphones } from './iphones.mjs';
 import { createRoom } from './room.mjs';
@@ -87,6 +88,8 @@ const plan = createPlanStore(ROOT);
 // the iPhone readings typed in on Today (server/phone.mjs)
 const phone = createPhoneStore(ROOT);
 const deviceNotes = createDeviceNotes(ROOT);
+// the FW versions screen's edits (server/fwVersions.mjs)
+const fwVersions = createFwVersions(ROOT);
 // before anything filters devices: the Summary screen's changes to the lab's list (keepDevice reads them)
 const labDevices = createLabDevices(ROOT, {
   exists: async serial => (await mdm.get('/api/v1/devices', { ttlMs: DEVICES_TTL })).some(d => d.serial_number === serial),
@@ -296,6 +299,13 @@ http.createServer(async (req, res) => {
         if (req.method !== 'POST') return json(req, res, 405, { error: 'GET or POST' });
         let body = {}; try { body = await readPhoneBody(req); } catch (e) { return json(req, res, 400, { error: e.message }); }
         const r = fwTests.post(body);
+        return json(req, res, r.error ? 400 : 200, r);
+      }
+      if (p === '/api/fw-versions') {
+        if (req.method === 'GET' || req.method === 'HEAD') return json(req, res, 200, fwVersions.list());
+        if (req.method !== 'POST') return json(req, res, 405, { error: 'GET or POST' });
+        let body = {}; try { body = await readPhoneBody(req); } catch (e) { return json(req, res, 400, { error: e.message }); }
+        const r = fwVersions.post(body);
         return json(req, res, r.error ? 400 : 200, r);
       }
       if (p === '/api/lab-devices') {

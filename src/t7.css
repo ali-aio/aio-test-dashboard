@@ -2420,4 +2420,10 @@ tr.row-warn > td { background: color-mix(in srgb, var(--status-warning) 14%, tra
 .fwv-copy:hover { background: var(--wash); color: var(--text-primary); }
 .fwv-copy:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
 .fwv-row.is-copied .fwv-copy { color: var(--status-good); background: color-mix(in srgb, var(--status-good) 12%, transparent); }
+.fwv-card-title { flex: 1; min-width: 0; }
+.fwv-edit { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.fwv-edit-row { display: flex; align-items: center; gap: 8px; }
+.fwv-edit-row input.control { flex: 1; min-width: 0; max-width: none; font-size: 12.5px; }
+.fwv-edit-actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.fwv-none { border-top: 1px solid var(--border); padding: 12px 0 2px; font-size: 12.5px; color: var(--text-muted); }
 @media (max-width: 700px) { .fwv-hero { padding: 22px; } }

@@ -95,6 +95,13 @@ export async function labDevices(body) {
   return { ok: r.ok, http: r.status, ...(j || {}) };
 }
 
+/** The FW versions screen's edits (server/fwVersions.mjs); no body = read, else { device, versions, by }. */
+export async function fwVersionEdits(body) {
+  const r = await fetch('/api/fw-versions', body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  return { ok: r.ok, http: r.status, ...(j || {}) };
+}
+
 export async function fetchDevices(opts = {}) {
   const group = scopeGroup();
   const key = `cache:devices:${group}`;

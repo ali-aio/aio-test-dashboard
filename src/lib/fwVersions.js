@@ -10,3 +10,19 @@ export const FW_VERSIONS = [
   { device: 'MenuBoards', kind: 'board', code: 'MB', versions: ['TQ3C.230805.001.B2 release-keys'] },
   { device: 'MPOS', kind: 'handheld', code: 'MPOS', versions: ['AP3A.240905.015.A2.A146USQSFEYK3', 'UP1A.231005.007.A146USQU7DXE1'] },
 ]
+
+// The lab can edit a type's versions on the FW versions screen (the user, 18 Dec 2026). The edits are kept on the lab laptop
+// (server/fwVersions.mjs, data/fw-versions.json) as { edits: { [device]: { versions, at, by } } } and laid over the list above.
+export const MAX_VERSIONS = 20, MAX_VERSION_LEN = 200
+
+/** Typed-in versions made tidy: trimmed, empty and repeated ones dropped. */
+export const cleanVersions = list => [...new Set((Array.isArray(list) ? list : []).map(v => String(v ?? '').trim().slice(0, MAX_VERSION_LEN)).filter(Boolean))].slice(0, MAX_VERSIONS)
+
+/** The list as shown: each type's saved edit in place of its built-in versions. */
+export const withFwEdits = (edits, base = FW_VERSIONS) => base.map(r => {
+  const e = edits?.[r.device]
+  return e && Array.isArray(e.versions) ? { ...r, versions: cleanVersions(e.versions), editedAt: e.at, editedBy: e.by || '' } : r
+})
+
+/** When the list last changed: the newest edit, else the built-in date. */
+export const fwUpdatedAt = edits => Math.max(Date.parse(FW_UPDATED), ...Object.values(edits || {}).map(e => +e?.at || 0))

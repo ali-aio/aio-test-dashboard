@@ -38,3 +38,7 @@ data/device-notes.json.tmp
 data/fw-tests.json
 data/fw-tests.json.tmp
 firmware/room-sensor/build/
+data/fw-versions.json
+data/fw-versions.json.tmp
+data/lab-devices.json
+data/lab-devices.json.tmp

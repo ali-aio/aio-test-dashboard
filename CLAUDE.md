@@ -571,7 +571,14 @@ What the user (Tariq, for the lab) asked for and decided, so a new session doesn
 when a request changes a rule here, edit the line (don't add a contradicting one), and add new decisions under their area.
 
 ### MDM group
-- **The lab's devices are the dashboard's own list, not an MDM group** (30 Oct 2026, evening: the groups changed again —
+- **The lab's devices are the T7s at the MDM's venue "Hardware"** (the user, 21 Dec 2026: "use venue Hardware instead of group Test
+  Cycles"): `LAB_VENUE` / `noteVenue` / `atLabVenue` in `src/lib/device.js` — every full device list (server `/api/devices`, the sweep, the
+  browser's direct path, the server's saved last list) records the T7s whose `restaurant_name` is Hardware, and they count as lab devices
+  beside `BENCH_ORDER` (still the bench order and the fallback before the MDM answers); KDS / D3 Pro / phones at that venue are not T7s and
+  stay out, as do `EXCLUDED_SERIALS`; the Summary screen's Remove still takes a device off. On screen the label is **Hardware** (Overview
+  subtitle, Cycle plan calendar), not the group; "HW Testing" stays only the storage label of the data files and the shared plan. That day
+  the venue held the same 24 lab T7s as the group, plus 00866 (a T7 silent since 20 Nov 2026, which joins as not reporting).
+- **Before 21 Dec 2026: the lab's devices were the dashboard's own list, not an MDM group** (30 Oct 2026, evening: the groups changed again —
   "HW Testing" gone, the T7s spread over Test Cycles, San Jose Office and none — and the page went to a 404 a second time).
   `LAB_SERIALS` (= `BENCH_ORDER`, the user's bench list) in `src/lib/device.js`; `keepDevice` picks them out of the MDM's
   **full** device list (`/api/v1/testdata/devices` with no group) in the browser, `/api/devices` and the sweep, and drops

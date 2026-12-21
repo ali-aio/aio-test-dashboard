@@ -104,15 +104,31 @@ export const LAB_SERIALS = new Set(BENCH_ORDER);
 // Changes made on the Summary screen since (server/labDevices.mjs, data/lab-devices.json; the user, 13 Nov 2026): a device added
 // is a lab device from then on; one removed is off Today / the bell from its day on, while its past cycles stay (it is still kept).
 let LAB_CHANGES = [], EVER = new Set(BENCH_ORDER);
+// The lab's devices are the T7s at the MDM's venue "Hardware" (the user, 21 Dec 2026: "use venue Hardware instead of group Test
+// Cycles"); BENCH_ORDER stays as the bench order and as the list for a moment the MDM's answer hasn't come yet. A T7 moved to the
+// venue joins the lab as soon as a device list shows it (noteVenue); the Summary screen's Remove still takes one off.
+export const LAB_VENUE = 'Hardware';
+let VENUE = new Set();
+const isT7 = r => /^t7$/i.test(r?.product || r?.device_class || '') || /^AT070/i.test(r?.serial_number || '');
+export const atLabVenue = r => !!r && r.restaurant_name === LAB_VENUE && isT7(r);
+/** Record the T7s the MDM lists at the lab's venue; call with every full device list, before keepDevice filters it. */
+export function noteVenue(rows) {
+  if (!Array.isArray(rows)) return;
+  const add = rows.filter(atLabVenue).map(r => r.serial_number).filter(sn => !VENUE.has(sn));
+  if (!add.length) return;
+  VENUE = new Set([...VENUE, ...add]);
+  EVER = new Set([...EVER, ...add]);
+}
+export const venueSerials = () => [...VENUE];
 const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 export function setLabChanges(changes) {
   LAB_CHANGES = [...(changes || [])].sort((a, b) => a.at - b.at);
-  EVER = new Set([...BENCH_ORDER, ...LAB_CHANGES.filter(c => c.action === 'add').map(c => c.serial)]);
+  EVER = new Set([...BENCH_ORDER, ...VENUE, ...LAB_CHANGES.filter(c => c.action === 'add').map(c => c.serial)]);
 }
 export const labChanges = () => LAB_CHANGES;
 /** On the bench at moment t: BENCH_ORDER, then each change from the start of its day. */
 export function onBenchAt(serial, t = Date.now()) {
-  let on = LAB_SERIALS.has(serial);
+  let on = LAB_SERIALS.has(serial) || VENUE.has(serial);
   for (const c of LAB_CHANGES) if (c.serial === serial && dayStart(c.at) <= t) on = c.action === 'add';
   return on && !EXCLUDED_SERIALS.has(serial);
 }

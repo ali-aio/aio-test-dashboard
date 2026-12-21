@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { sweep, loadTopup } from './sweep.mjs';
 import { createClient } from './mdm.mjs';
 import { createPlanStore, readPlanBody } from './plan.mjs';
-import { keepDevice, normDevices } from '../src/lib/device.js';
+import { keepDevice, normDevices, noteVenue } from '../src/lib/device.js';
 import { createPhoneStore, readPhoneBody } from './phone.mjs';
 import { createWlcToggler } from './wlcToggle.mjs';
 import { createAppSchedule } from './appSchedule.mjs';
@@ -66,10 +66,10 @@ const DEVICES_TTL = 20e3, HISTORY_TTL = 60e3, HOSTAPP_TTL = 30e3, MAX_RANGE = 7 
 // timed out, and a browser opening the page got only the error) /api/devices answers with this copy (up to a day old),
 // marked `x-devices-stale` with its age, instead of failing.
 const LAST_DEVICES_FILE = path.join(ROOT, 'data', 'devices-last.json');
-let lastDevices = null; try { lastDevices = JSON.parse(fs.readFileSync(LAST_DEVICES_FILE, 'utf8')); } catch (e) {}
+let lastDevices = null; try { lastDevices = JSON.parse(fs.readFileSync(LAST_DEVICES_FILE, 'utf8')); noteVenue(normDevices(lastDevices.rows)); } catch (e) {}
 async function labDeviceList() {
   try {
-    const rows = normDevices(await mdm.get('/api/v1/devices', { ttlMs: DEVICES_TTL }));
+    const rows = normDevices(await mdm.get('/api/v1/devices', { ttlMs: DEVICES_TTL })); noteVenue(rows);
     if (!lastDevices || Date.now() - lastDevices.at > 60e3) { lastDevices = { at: Date.now(), rows }; fs.promises.writeFile(LAST_DEVICES_FILE, JSON.stringify(lastDevices)).catch(() => {}); }
     else lastDevices = { ...lastDevices, rows };
     return { rows, staleAt: null };
@@ -181,7 +181,7 @@ const appSchedule = createAppSchedule(ROOT, {
 const wlcBattery = createWlcBattery(ROOT, {
   keep: keepDevice,
   log: msg => console.log(`[wlc-battery] ${msg}`),
-  devices: async () => normDevices(await mdm.get('/api/v1/devices', { ttlMs: DEVICES_TTL })),
+  devices: async () => { const r = normDevices(await mdm.get('/api/v1/devices', { ttlMs: DEVICES_TTL })); noteVenue(r); return r; },
   send: async (serial, enabled, by) => {
     const r = await mdm.command(`/api/v1/devices/${serial}/wlc`, { enabled });
     try { fs.appendFileSync(path.join(ROOT, 'data', 'commands.jsonl'), JSON.stringify({ at: Date.now(), serial, action: enabled ? 'wlc on' : 'wlc off', by, ip: 'battery rule', status: r.status, result: r.json }) + '\n'); } catch (e) {}

@@ -6,7 +6,7 @@
 //     every open tab on every machine, rate-limited per client.
 //   · opened as plain files / another static host: direct calls to the MDM with the QA key
 //     from Settings, as before.
-import { keepDevice, normDevices, setLabChanges } from './device.js';
+import { keepDevice, normDevices, noteVenue, setLabChanges } from './device.js';
 export function apiBase() { return (localStorage.getItem('apiBase') || '').replace(/\/$/, ''); }
 export function apiKey() { return localStorage.getItem('apiKey') || ''; }
 export function hasConfig() { return BACKEND || !!(apiBase() && apiKey()); }
@@ -112,7 +112,8 @@ export async function fetchDevices(opts = {}) {
   const qs = ''; // every device; the lab's are picked by keepDevice (LAB_SERIALS), not by an MDM group
   if (BACKEND) await labDevices().catch(() => {}); // the Summary screen's changes, before the list is filtered
   const data = BACKEND ? await call(`/api/devices${qs}`) : await call(`${apiBase()}/api/v1/devices${qs}`, { 'X-API-Key': apiKey() });
-  const kept = Array.isArray(data) ? normDevices(data).filter(keepDevice) : data; // EXCLUDED_SERIALS (device.js)
+  const all = Array.isArray(data) ? normDevices(data) : data; noteVenue(all);
+  const kept = Array.isArray(all) ? all.filter(keepDevice) : all; // EXCLUDED_SERIALS (device.js)
   cacheSet(key, kept);
   return kept;
 }

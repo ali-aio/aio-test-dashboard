@@ -17,7 +17,7 @@ import { extendLedger } from '../src/lib/drainAge.js';
 import { extendSlots, SLOT } from '../src/lib/drainHours.js';
 import { buildAutoPlan } from './autoplan.mjs';
 import { compactSpans, mergeSpans } from '../src/lib/hostApp.js';
-import { keepDevice, normDevices } from '../src/lib/device.js';
+import { keepDevice, normDevices, noteVenue } from '../src/lib/device.js';
 import { chargeSegments, thermalStats } from '../shared/profile.js';
 
 const H = 3600e3, DAY = 24 * H, CHUNK = 7 * DAY;
@@ -57,7 +57,8 @@ export async function sweep({ base, group, root, get, plan, log = () => {} }) {
   const anchor = prev ? prev.at : seed && seed.group === group ? Date.parse(seed.generatedAt) : now;
   const from = Math.min(anchor - 3 * DAY, now - 14 * DAY);
   // the lab's own device list (LAB_SERIALS), whatever MDM group each is in; `group` stays only as the data files' label
-  const devices = normDevices(await get('/api/v1/devices')).filter(keepDevice);
+  const all = normDevices(await get('/api/v1/devices')); noteVenue(all);
+  const devices = all.filter(keepDevice);
   // 19 Nov 2026, 15:05: the MDM answered once with no devices, the sweep saved an empty file, and every cycle older than the
   // 14-day window (6 Oct – 5 Nov) was lost. An answer with no lab device is a failed sweep: the previous file stays.
   if (!devices.length) throw new Error('the MDM listed no lab devices; keeping the previous data');

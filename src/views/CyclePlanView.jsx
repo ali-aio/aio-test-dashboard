@@ -14,6 +14,7 @@ import { mdmCyclesFor } from '../lib/mdmTrack.js'
 import { TEMP_LIMIT } from '../lib/profile.js'
 import { fmtDur, rt } from '../lib/cycles.js'
 import { hm, day } from '../lib/format.js'
+import { LAB_VENUE } from '../lib/device.js'
 
 const CHARGE = 'Charging Cycle'
 
@@ -411,7 +412,7 @@ function MonthSummary({ ym, counts, inMonth }) {
     .flatMap(c => (c.r.cycles?.length ? c.r.cycles : [{ decl: null, startMs: null }]).map((x, i) => ({ c, x, i }))).slice(0, 6)
   return (
     <div className="card">
-      <div className="card-head"><h3>{monthLabel(ym.y, ym.m)}</h3><span className="card-sub">{GROUP}</span></div>
+      <div className="card-head"><h3>{monthLabel(ym.y, ym.m)}</h3><span className="card-sub">{LAB_VENUE}</span></div>
       <div className="card-body">
         <div className="big num">{inMonth.length ? Math.round(typed / inMonth.length * 100) : 0}%<small>of days have a test set</small></div>
         <dl className="kv" style={{ marginTop: 12 }}>

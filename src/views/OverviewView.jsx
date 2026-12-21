@@ -5,7 +5,7 @@ import { GROUP } from '../lib/fleet.js'
 import { TEMP_WARN, TEMP_LIMIT } from '../lib/profile.js'
 import { fmtDur, rt } from '../lib/cycles.js'
 import { median, pctOf, signed, hoursAxis, ago, day, int, H, DAY } from '../lib/format.js'
-import { online, status } from '../lib/device.js'
+import { online, status, LAB_VENUE } from '../lib/device.js'
 import { LineChart } from '../components/charts.jsx'
 
 export default function OverviewView({ fleet }) {
@@ -54,7 +54,7 @@ export default function OverviewView({ fleet }) {
   return (
     <div className="view-stack">
       <div className="view-head"><div><h1>Overview</h1>
-        <div className="sub">{GROUP} · {DEV.length} devices · {new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
+        <div className="sub">{LAB_VENUE} · {DEV.length} devices · {new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
 
       {T.tt ? (
         <div className="card">

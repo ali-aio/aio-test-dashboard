@@ -18,7 +18,7 @@ import { createFwVersions } from '../server/fwVersions.mjs'
 import nodeFs from 'node:fs'
 import nodeOs from 'node:os'
 import nodePath from 'node:path'
-import { lifetimeOf, cyclesInRange, keepDevice, batterySortKey, normDevices } from '../src/lib/device.js'
+import { lifetimeOf, cyclesInRange, keepDevice, batterySortKey, normDevices, noteVenue, onBenchAt } from '../src/lib/device.js'
 import FilterBar, { FilterPills } from '../src/components/FilterBar.jsx'
 import { DateList } from '../src/components/DatePicker.jsx'
 import { splitText, countCycles, cyclesText, benchCycles } from '../src/lib/splitCycles.js'
@@ -836,6 +836,18 @@ const mdmCases = []
     want(n.extra.screen_on === true && n.extra.wlc_status === 1 && !('latest_extra' in n), 'latest_extra becomes extra, not kept twice')
     want(n.device_class === 't7' && o.device_class === 't7' && o.extra.screen_on === false, 'device_class from product; an old-shape row unchanged')
     want(keepDevice(n), 'still a lab device')
+  })
+  check('Lab devices are the T7s at the MDM venue Hardware (21 Dec 2026): a new T7 there joins; a KDS there, a T7 elsewhere and an excluded serial do not', () => {
+    const rows = normDevices([
+      { serial_number: 'AT070AABU00999', product: 't7', restaurant_name: 'Hardware', latest_extra: {} },
+      { serial_number: 'DK1923KDS0001', product: 'd2s_kds_stgl', restaurant_name: 'Hardware' },
+      { serial_number: 'AT070AABU00998', product: 't7', restaurant_name: 'QA' },
+      { serial_number: 'AT070AABU00854', product: 't7', restaurant_name: 'Hardware' }])
+    want(!keepDevice(rows[0]), 'not a lab device before the list is seen')
+    noteVenue(rows)
+    want(keepDevice(rows[0]) && keepDevice({ serial: 'AT070AABU00999' }) && onBenchAt('AT070AABU00999'), 'the new T7 at Hardware joins, by serial too')
+    want(!keepDevice(rows[1]) && !keepDevice(rows[2]) && !keepDevice(rows[3]), 'KDS, other venue, excluded')
+    want(keepDevice({ serial_number: 'AT070AABU00142' }), 'the bench list still counts')
   })
   check('Battery sorts by %, then by when the device was last heard from (powered off first = lowest)', () => {
     const now = Date.UTC(2026, 10, 28, 10), dev = (pct, minAgo) => ({ snap: { battery_pct: pct, last_seen_at: new Date(now - minAgo * 60e3).toISOString() } })

@@ -172,7 +172,7 @@ Firmware client at no venue); anything else answers 404. Every control call is i
   `/dist/app.html` redirect to `/`, keeping the `#/nx/…` part). It is the only dashboard: the v1 page is
   no longer reachable (the user, 21 Oct 2026: "we don't need the old view").
 - **FW versions** tab (after Summary, `#/nx/fw`, `src/views/FwVersionsView.jsx`; the user, 17 Dec 2026): a plain table of every device
-  type (T7, Kiosk 2.0, Kiosk 1.0, POS, KDS, MenuBoards, MPOS) and the versions in use, typed in by the lab — a static list in
+  type (T7, Kiosk 2.0, Kiosk 1.0, POS, KDS, KDS Flex — added 22 Dec 2026 at 4.4.13 —, MenuBoards, MPOS) and the versions in use, typed in by the lab — a static list in
   `src/lib/fwVersions.js` (only the T7 reports to the testdata API). Edit that file, and `FW_UPDATED`, when a version changes.
   Look (the user, 17 Dec 2026: "take some help from Dribbble"): a header band (totals; its search box removed the same day), then one card
   per type with a drawn icon (`kind`) and an accent from the chart palette, each version numbered with a copy button; shown without waiting for the MDM.

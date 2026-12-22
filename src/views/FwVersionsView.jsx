@@ -113,7 +113,7 @@ export default function FwVersionsView() {
               <header className="fwv-card-head">
                 <span className="fwv-icon"><Icon kind={r.kind} /></span>
                 <div className="fwv-card-title">
-                  <div className="fwv-name">{r.device}</div>
+                  <div className="fwv-name">{r.device}{r.maker && <span className="fwv-maker"> ({r.maker})</span>}</div>
                   <div className="fwv-count" title={r.editedAt ? `Edited ${new Date(r.editedAt).toLocaleString()}${r.editedBy ? ` by ${r.editedBy}` : ''}` : undefined}>
                     {r.versions.length === 1 ? '1 version' : `${r.versions.length} versions`}{r.editedAt ? ` · edited ${fmtDate(fwDay(r.editedAt))}` : ''}
                   </div>

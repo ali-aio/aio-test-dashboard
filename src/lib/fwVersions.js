@@ -8,7 +8,7 @@ export const FW_VERSIONS = [
   { device: 'POS', kind: 'pos', code: 'POS', versions: ['4.0.84', '4.0.79'] },
   { device: 'KDS', kind: 'kds', code: 'KDS', versions: ['1546 release-keys', '1241 release-keys', '577 release-keys'] },
   { device: 'KDS Flex', kind: 'kds', code: 'KDSF', versions: ['4.4.13'] }, // the user, 22 Dec 2026
-  { device: 'MenuBoards', kind: 'board', code: 'MB', versions: ['TQ3C.230805.001.B2 release-keys'] },
+  { device: 'MenuBoards', maker: 'Ihomemix', kind: 'board', code: 'MB', versions: ['TQ3C.230805.001.B2 release-keys'] },
   { device: 'MPOS', kind: 'handheld', code: 'MPOS', versions: ['AP3A.240905.015.A2.A146USQSFEYK3', 'UP1A.231005.007.A146USQU7DXE1'] },
 ]
 

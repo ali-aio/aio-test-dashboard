@@ -35,7 +35,7 @@ import RangePicker from '../src/components/RangePicker.jsx'
 import { parseReport, roomSummary, roomStats } from '../src/lib/room.js'
 import { mergePhone, cleanPhone, phoneDevices, phoneHours, pendingOuts, phoneStart, readingAt, readT7s, padAt, onPadAt, pendingNote, iphoneEnd } from '../src/lib/phoneLog.js'
 import { csvField, readingsCsv, cyclesCsv, extraKeys, estimateRows, cycleHoursCsv } from '../src/lib/csv.js'
-import { windowOn, cycleAt, benchDecls, mergeDecl3, nextCycleTimes, cyclesOn, activeSerials, overlapsOn, loadDecls } from '../src/lib/plan.js'
+import { windowOn, cycleAt, benchDecls, parallelAt, withoutParallel, mergeDecl3, nextCycleTimes, cyclesOn, activeSerials, overlapsOn, loadDecls } from '../src/lib/plan.js'
 import { testTypeFor, planFor, temperaturePhases, runningCharge, adaptCycle, CTX } from '../src/lib/adapt.js'
 import { spanRun } from '../src/lib/curves.js'
 import { thermalTimingByDevice } from '../src/lib/thermal.js'
@@ -220,6 +220,19 @@ const mdmCases = []
     want(early === 'WLC on Load', `2 h early -> ${early}`)
     const tooEarly = testTypeFor({ start: at(11, 7), end: at(11, 20), serial: 'A' }, { decls, rota: {}, DEV: [] })
     want(tooEarly !== 'WLC on Load', `3 h early -> ${tooEarly}`)
+  })
+  check('two Restaurant Cases at once, for different devices: the larger is the bench\'s, the other runs beside it', () => {
+    const S = n => Array.from({ length: n }, (_, i) => `S${i}`)
+    const decls = [
+      { id: 'big', at: 1, testType: 'restaurant', from: '2026-12-24', to: '2026-12-24', startTime: '12:15', endTime: '02:19', spanDays: 1, group: { kind: 'serials', serials: S(16) } },
+      { id: 'late', at: 2, testType: 'restaurant', from: '2026-12-24', to: '2026-12-24', startTime: '17:55', endTime: '07:55', spanDays: 1, group: { kind: 'serials', serials: ['L1', 'L2', 'L3', 'L4', 'L5'] } },
+    ]
+    const t = new Date(2026, 11, 24, 19).getTime()
+    want(parallelAt(decls, t).map(c => c.decl.id).join() === 'late', 'the 5-device cycle runs beside')
+    want(cycleAt(withoutParallel(decls, t), t)?.decl.id === 'big', 'the bench keeps the 16-device cycle')
+    want(parallelAt(decls, new Date(2026, 11, 24, 14).getTime()).length === 0, 'before 17:55 only one runs')
+    const overlap = [decls[0], { ...decls[1], group: { kind: 'serials', serials: ['S1', 'L1'] } }]
+    want(parallelAt(overlap, t).length === 0, 'sharing a device = a correction, not a second cycle')
   })
   check('two cycles back to back: overnight, then the next one the same afternoon', () => {
     const decls = [

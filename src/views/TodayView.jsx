@@ -12,7 +12,7 @@ import { subscribePhone, getPhone, startPhoneSync, pendingOuts, setPendingOut, p
 import { subscribePlan, getPlanSync } from '../lib/planSync.js'
 import { SortTable } from '../components/SortTable.jsx'
 import { loadWindow, subscribeWindow, getWindow, rowsFor, buckets, dayStats, conform, rechargedSince, temp, runStartOf, refineStarts, refinedStart, drainSince, drainSplit, WINDOW_HOURS } from '../lib/window.js'
-import { testType, ttSlot, resolveDay, STATUS, groupSerials, todayKey, dayKey, dayLong, dayLabel, timeOn, windowOn, cyclesOn, cycleAt, benchDecls, activeSerials, removedFrom, takeOut, putBack, setReboots, TAKE_OUT_REASONS, takeOutReasons, loadDecls, loadRota, setCycleNote } from '../lib/plan.js'
+import { testType, ttSlot, resolveDay, STATUS, groupSerials, todayKey, dayKey, dayLong, dayLabel, timeOn, windowOn, cyclesOn, cycleAt, benchDecls, parallelAt, withoutParallel, activeSerials, removedFrom, takeOut, putBack, setReboots, TAKE_OUT_REASONS, takeOutReasons, loadDecls, loadRota, setCycleNote } from '../lib/plan.js'
 import { TEMP_WARN, TEMP_LIMIT } from '../lib/profile.js'
 import { fmtDur } from '../lib/cycles.js'
 import { median, pctl, hm, dt, ago, MIN, H } from '../lib/format.js'
@@ -74,15 +74,17 @@ export default function TodayView({ fleet }) {
   const now = Date.now()
   const sides = useMemo(() => {
     const all = DECLS(), fwOnly = d => !testType(d.testType)?.idle && testType(d.testType)?.expect !== 'charge' && !benchDecls([d]).length
-    return [...cyclesOn(all, dayKey(now - 24 * H)), ...cyclesOn(all, todayKey())].filter(c => fwOnly(c.decl) && c.startMs <= now && now - c.endMs <= RECENT_H * H)
+    const fw = [...cyclesOn(all, dayKey(now - 24 * H)), ...cyclesOn(all, todayKey())].filter(c => fwOnly(c.decl) && c.startMs <= now && now - c.endMs <= RECENT_H * H)
+    // a bench cycle running beside the bench's own, for other devices (24 Dec 2026: a second Restaurant Case): its own section too
+    return [...fw, ...parallelAt(benchDecls(all), now).filter(c => !fw.some(f => f.decl.id === c.decl.id))]
   }, [fwTests, planSync.v, todayKey(), Math.floor(now / MIN), win.at2])
   // every cycle running is shown, stacked (the user, 4 Dec 2026: "I told you many times, if multiple cycles are running show all on
   // Today"); a tick box only hides one, and a cycle that starts later shows by itself
   const [hidden, setHidden] = useState([])
   const devView = useAllDevicesView() // the Devices now chips (top) and the All devices drop-down (bottom) share it
   const onBench = fleet.DEV.filter(d => onBenchAt(d.serial, now))
-  const running = cycleAt(benchDecls(DECLS()), now)
-  const benchCycle = running && now >= running.startMs ? running : running || heldCycle(benchDecls(DECLS()), benchDevices(onBench, fwTests, null, now), now)
+  const running = cycleAt(BENCH(), now)
+  const benchCycle = running && now >= running.startMs ? running : running || heldCycle(BENCH(), benchDevices(onBench, fwTests, null, now), now)
   const benchDev = benchDevices(onBench, fwTests, benchCycle?.decl, now)
   // The bench devices a bench cycle for some serials doesn't list (4 Dec 2026: Ads only on 00485 / 00606 / 00790 while the other 20
   // were on charge, and Today showed only the 3): their own section, the Charging Cycle while most of them are on charge. Also beside
@@ -165,7 +167,7 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
   const now = Date.now()
   const [planRev, setPlanRev] = useState(0) // bumped after a take-out / put-back, to re-read the plan
   const planSync = useSyncExternalStore(subscribePlan, getPlanSync, getPlanSync) // shared plan changed elsewhere
-  const benchDecl = side || rest ? null : cycleAt(benchDecls(DECLS()), now)?.decl
+  const benchDecl = side || rest ? null : cycleAt(BENCH(), now)?.decl
   const restKey = rest ? rest.join(',') : ''
   const DEV = useMemo(() => (side ? allDev.filter(d => side.decl.group.serials.includes(d.serial)) : rest ? allDev.filter(d => rest.includes(d.serial))
     : benchDevices(allDev, fwTests, benchDecl, Date.now()).filter(d => !cycleOnly || cycleOnly.includes(d.serial))), [allDev, fwTests, side?.decl.id, benchDecl?.id, benchDecl?.mod, restKey, cycleOnly?.join(',')])
@@ -238,7 +240,7 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
     if (side) { const src = DECLS().find(d => d.id === side.decl.id) || side.decl // this copy changes on a take-out or a note
       return { ...dayFor(side.key), testType: src.testType, tt: testType(src.testType), decl: src, src,
       serials: activeSerials(src, DEV, now), removed: removedFrom(src), startMs: side.startMs, endMs: side.endMs, overnight: side.overnight, cycleNo: 1, cycleCount: 1 } }
-    const decls0 = benchDecls(DECLS())
+    const decls0 = BENCH()
     // the bench devices the bench's cycle doesn't list (see TodayView): their charge, else their own run, never that cycle
     if (rest) {
       if (chargingMost) return { key: todayKey(), charging: true, status: 'inferred', testType: 'charging', tt: testType('charging'), src: null, decl: null,
@@ -270,7 +272,7 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
     // going past midnight), else one that ended in the last RECENT_H (its results stay up until
     // the next starts — at 00:06 a cycle planned to 00:04 is "just ended", not "no test set"),
     // else the next one to start today, else today's last one.
-    const decls = benchDecls(DECLS()), todays = cyclesOn(decls, todayKey())
+    const decls = BENCH(), todays = cyclesOn(decls, todayKey())
     const recent = [...cyclesOn(decls, dayKey(now - 24 * H)), ...todays]
       .filter(c => c.endMs <= now && now - c.endMs <= RECENT_H * H).sort((a, b) => a.endMs - b.endMs).pop() || null
     const next = todays.find(c => c.startMs > now)
@@ -865,6 +867,8 @@ const noStartText = rows => { const last = rows?.[rows.length - 1]
 
 // plan.js stores per cycles-group; these keep the group name in one place.
 const DECLS = () => loadDecls(GROUP)
+// the bench's cycles, without one running beside it for other devices (`parallelAt`: 24 Dec 2026, a second Restaurant Case for 5)
+const BENCH = () => withoutParallel(benchDecls(DECLS()), Date.now())
 const ROTA = () => loadRota(GROUP)
 
 const Metric = ({ label, value, delta, color, warn }) => (

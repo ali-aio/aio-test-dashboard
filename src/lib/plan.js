@@ -195,6 +195,22 @@ export function cycleAt(decls, t) {
   return latest(all.filter(c => t >= c.startMs && t <= c.endMs))
     || latest(all.filter(c => t < c.startMs && c.startMs - t <= EARLY_START_H * 3600e3));
 }
+/** Cycles running at t beside the bench's own (the user, 24 Dec 2026: a second Restaurant Case for 5 devices that came off the
+ *  charger late, beside the 16-device one — "two restaurant case cycles running today"). Of the cycles whose window holds t, the
+ *  one with the most devices is the bench's; another one is parallel when both list serials and they share none. Without this the
+ *  most recently declared wins (`cycleAt`), and the 5-device entry took the bench's place on Today. */
+export function parallelAt(decls, t) {
+  const key = dayKey(t)
+  const all = [...carriedInto(decls, key), ...cyclesOn(decls, key)].filter(c => t >= c.startMs && t <= c.endMs)
+  if (all.length < 2) return []
+  const size = c => (c.decl.group?.kind === 'serials' ? (c.decl.group.serials || []).length : Infinity)
+  const main = all.reduce((a, b) => (size(b) > size(a) || (size(b) === size(a) && (b.decl.at || 0) > (a.decl.at || 0)) ? b : a))
+  if (main.decl.group?.kind !== 'serials') return []
+  const mine = new Set(main.decl.group.serials || [])
+  return all.filter(c => c !== main && c.decl.group?.kind === 'serials' && !(c.decl.group.serials || []).some(s => mine.has(s)))
+}
+/** decls without the cycles running in parallel at t (`parallelAt`): what the bench's cycle is picked from. */
+export const withoutParallel = (decls, t) => { const ids = new Set(parallelAt(decls, t).map(c => c.decl.id)); return decls.filter(d => !ids.has(d.id)) }
 /** Start and end times for the next cycle on a day: it starts where the last one ending on
  *  that day stops, and runs as long as that one did. */
 export function nextCycleTimes(decls, key) {

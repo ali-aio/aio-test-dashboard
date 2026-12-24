@@ -9,7 +9,7 @@
 // The log (what was raised, when, whether it was read) is per browser, in localStorage:
 // "read" is one person's state, not the lab's.
 import { onBenchAt } from './device.js';
-import { cycleAt, benchDecls, activeSerials, testType, loadDecls } from './plan.js';
+import { cycleAt, benchDecls, withoutParallel, activeSerials, testType, loadDecls } from './plan.js';
 import { SPAN, SPAN_LABEL, stateCode } from './hostApp.js';
 import { padLoad, padMisplaced } from './pad.js';
 
@@ -55,7 +55,7 @@ const median = xs => { const a = [...xs].sort((x, y) => x - y), m = a.length >> 
 
 /** Every device of the cycle running now that differs from the rest. */
 export function findOddOnes(decls, DEV, now = Date.now(), hostApp = null) {
-  const cyc = cycleAt(benchDecls(decls), now);
+  const cyc = cycleAt(withoutParallel(benchDecls(decls), now), now); // the bench's own, not a cycle beside it (parallelAt)
   if (!cyc || now < cyc.startMs) return null; // not started yet (cycleAt also returns one about to start)
   if (testType(cyc.decl.testType)?.span) return null; // charged and discharged by design (Reproducing Boot Loop): nothing is odd
   const serials = new Set(activeSerials(cyc.decl, DEV, now));

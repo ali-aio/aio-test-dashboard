@@ -11,7 +11,7 @@ import WlcToggle, { WlcToggleAll } from '../components/WlcToggle.jsx'
 import { subscribePhone, getPhone, startPhoneSync, pendingOuts, setPendingOut, pendingNote, setPendingNote } from '../lib/phoneLog.js'
 import { subscribePlan, getPlanSync } from '../lib/planSync.js'
 import { SortTable } from '../components/SortTable.jsx'
-import { loadWindow, subscribeWindow, getWindow, rowsFor, buckets, dayStats, conform, rechargedSince, temp, runStartOf, refineStarts, refinedStart, drainSince, drainSplit, WINDOW_HOURS } from '../lib/window.js'
+import { loadWindow, subscribeWindow, getWindow, rowsFor, buckets, dayStats, conform, rechargedSince, temp, runStartOf, refineStarts, refinedStart, drainSince, drainSplit, notFullAtStart, WINDOW_HOURS } from '../lib/window.js'
 import { testType, ttSlot, resolveDay, STATUS, groupSerials, todayKey, dayKey, dayLong, dayLabel, timeOn, windowOn, cyclesOn, cycleAt, benchDecls, parallelAt, withoutParallel, activeSerials, removedFrom, takeOut, putBack, setReboots, TAKE_OUT_REASONS, takeOutReasons, loadDecls, loadRota, setCycleNote } from '../lib/plan.js'
 import { TEMP_WARN, TEMP_LIMIT } from '../lib/profile.js'
 import { fmtDur } from '../lib/cycles.js'
@@ -76,8 +76,11 @@ export default function TodayView({ fleet }) {
     const all = DECLS(), fwOnly = d => !testType(d.testType)?.idle && testType(d.testType)?.expect !== 'charge' && !benchDecls([d]).length
     const fw = [...cyclesOn(all, dayKey(now - 24 * H)), ...cyclesOn(all, todayKey())].filter(c => fwOnly(c.decl) && c.startMs <= now && now - c.endMs <= RECENT_H * H)
     // a bench cycle running beside the bench's own, for other devices (24 Dec 2026: a second Restaurant Case): its own section too
-    return [...fw, ...parallelAt(benchDecls(all), now).filter(c => !fw.some(f => f.decl.id === c.decl.id))]
-  }, [fwTests, planSync.v, todayKey(), Math.floor(now / MIN), win.at2])
+    // ... until most of its reporting devices are back on charge: then that cycle is over and they join the bench's Charging Cycle
+    // (25 Dec 2026: at 07:07 everything went on charge and Today still showed both Restaurant Cases)
+    const backOn = c => { const live = fleet.DEV.filter(d => (c.decl.group.serials || []).includes(d.serial) && online(d)); return live.length > 0 && live.filter(d => d.snap?.charging).length * 2 > live.length }
+    return [...fw, ...parallelAt(benchDecls(all), now).filter(c => !fw.some(f => f.decl.id === c.decl.id) && !backOn(c))]
+  }, [fleet.DEV,fwTests, planSync.v, todayKey(), Math.floor(now / MIN), win.at2])
   // every cycle running is shown, stacked (the user, 4 Dec 2026: "I told you many times, if multiple cycles are running show all on
   // Today"); a tick box only hides one, and a cycle that starts later shows by itself
   const [hidden, setHidden] = useState([])
@@ -343,7 +346,7 @@ function CycleSection({ fleet, side, auto, rest = null, cycleOnly = null }) {
   })), [coarse, refineRev])
   // came off the charger below 100 % with the bench (the user, 17 Dec 2026: "show all that are not 100 % even if it is 99 %"): not fully charged at the start — in the cycle, but in their own drop-down,
   // not the list, the charts or the bench's figures (the user, 24 Nov 2026: "there should be a separate drop-down for them")
-  const notFull = useMemo(() => new Set(!T.charging && !T.tt?.span ? [...runs].filter(([, r]) => r.start && r.start.pct < 100).map(([sn]) => sn) : []),
+  const notFull = useMemo(() => !T.charging && !T.tt?.span ? notFullAtStart([...runs].map(([sn, r]) => [sn, r.start])) : new Set(),
     [runs, T.charging, T.tt?.span])
   const all = [...runs].filter(([sn]) => !notFull.has(sn)).map(([, r]) => r), started = all.filter(r => r.start)
   const runStart = T.tt?.span ? T.startMs : started.length ? median(started.map(r => r.start.t)) : null

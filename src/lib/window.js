@@ -348,6 +348,14 @@ export function runningCycle(rows, lastFinished, now = Date.now()) {
 // (the pad off). Ads run in all three. Each gap between two readings off the charger, ≤ 30 min apart,
 // counts for the state of its first reading; a state needs 20 min of readings, else null.
 // Restaurant Case: 3 h with the load, then without — one number for both hides each (the user, Oct 2026).
+/** The devices that came off the charger below 100 %, set aside in their own drop-down (the user, 17 Dec 2026). When every
+ *  device that started did (24 Dec 2026: the second Restaurant Case, all 5 off weak chargers at 45–95 %), none is set aside:
+ *  there is no full device to compare with, and the cycle would show no readings at all. */
+export function notFullAtStart(starts) {
+  const begun = starts.filter(([, s]) => s), low = begun.filter(([, s]) => s.pct < 100).map(([sn]) => sn)
+  return new Set(low.length < begun.length ? low : [])
+}
+
 export function drainSplit(rows, start) {
   const acc = { active: [0, 0], inactive: [0, 0], ads: [0, 0] };
   if (!start || !rows) return { active: null, inactive: null, ads: null, none: null };

@@ -26,7 +26,7 @@ import { findOddOnes, mergeAlerts } from '../src/lib/alerts.js'
 import { compactSpans, mergeSpans, screenTime, adsGap, mergeHostApp } from '../src/lib/hostApp.js'
 import { padLoad, padMisplaced } from '../src/lib/pad.js'
 import { loadPart, getSnapshot } from '../src/lib/fleet.js'
-import { runStartOf, drainSplit, rechargedSince } from '../src/lib/window.js'
+import { runStartOf, drainSplit, rechargedSince, notFullAtStart } from '../src/lib/window.js'
 import { takeOutReasons } from '../src/lib/plan.js'
 import { randomPattern, parseSheet, steps as patternSteps, clockMin, patternNote, loadOf } from '../src/lib/wlcPattern.js'
 import { readXlsx, readCsv } from '../src/lib/xlsx.js'
@@ -231,6 +231,9 @@ const mdmCases = []
     want(parallelAt(decls, t).map(c => c.decl.id).join() === 'late', 'the 5-device cycle runs beside')
     want(cycleAt(withoutParallel(decls, t), t)?.decl.id === 'big', 'the bench keeps the 16-device cycle')
     want(parallelAt(decls, new Date(2026, 11, 24, 14).getTime()).length === 0, 'before 17:55 only one runs')
+    const at = pct => ({ pct, t: 0 })
+    want([...notFullAtStart([['a', at(100)], ['b', at(95)], ['c', null]])].join() === 'b', 'one below 100 % is set aside')
+    want(notFullAtStart([['a', at(95)], ['b', at(45)], ['c', null]]).size === 0, 'all below 100 % = all shown (24 Dec, the 5-device Restaurant Case)')
     const overlap = [decls[0], { ...decls[1], group: { kind: 'serials', serials: ['S1', 'L1'] } }]
     want(parallelAt(overlap, t).length === 0, 'sharing a device = a correction, not a second cycle')
   })
